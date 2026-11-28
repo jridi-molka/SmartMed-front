@@ -62,6 +62,14 @@ class _HomePageState extends State<HomePage> {
             label: const Text('Trouver un médecin'),
         ),
       ],
+        if (user.role == 'doctor') ...[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => context.push(AppRoutes.doctorProfile),
+            icon: const Icon(Icons.badge),
+            label: const Text('Mon profil médecin'),
+        ),
+      ],
     ],
     );
   }
