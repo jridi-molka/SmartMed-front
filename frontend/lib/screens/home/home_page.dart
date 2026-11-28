@@ -68,7 +68,14 @@ class _HomePageState extends State<HomePage> {
             onPressed: () => context.push(AppRoutes.doctorProfile),
             icon: const Icon(Icons.badge),
             label: const Text('Mon profil médecin'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => context.push(AppRoutes.doctorSchedule),
+            icon: const Icon(Icons.schedule),
+            label: const Text('Mes horaires'),
         ),
+        
       ],
     ],
     );

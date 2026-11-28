@@ -6,6 +6,9 @@ import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../models/doctor.dart';
+import '../models/schedule_slot.dart';
+
+
 
 class DoctorService {
   final ApiClient _client = ApiClient();
@@ -88,6 +91,37 @@ class DoctorService {
     }
     throw ApiException(_errorMessage(response));
   }
+
+    Future<List<ScheduleSlot>> getMySchedule() async {
+    final response =
+        await _client.get(ApiConstants.doctorsMeSchedule, auth: true);
+    if (response.statusCode == 200) return _parseSchedule(response.body);
+    throw ApiException(_errorMessage(response));
+  }
+
+  /// Remplace toute la semaine d'un coup.
+  Future<List<ScheduleSlot>> saveMySchedule(List<ScheduleSlot> slots) async {
+    final response = await _client.put(
+      ApiConstants.doctorsMeSchedule,
+      body: {'days': slots.map((s) => s.toJson()).toList()},
+      auth: true,
+    );
+    if (response.statusCode == 200) return _parseSchedule(response.body);
+    throw ApiException(_errorMessage(response));
+  }
+
+  List<ScheduleSlot> _parseSchedule(String body) {
+    final days = jsonDecode(body)['days'] as List;
+    return days
+        .map((e) => ScheduleSlot.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+
+
+
+
+
 
 
 
