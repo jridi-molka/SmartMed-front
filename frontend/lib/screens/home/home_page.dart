@@ -54,7 +54,15 @@ class _HomePageState extends State<HomePage> {
         Text(user.email),
         const SizedBox(height: 4),
         Text('Rôle : ${user.role}'),
+        if (user.role == 'patient') ...[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => context.push(AppRoutes.doctors),
+            icon: const Icon(Icons.search),
+            label: const Text('Trouver un médecin'),
+        ),
       ],
+    ],
     );
   }
 

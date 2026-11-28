@@ -7,7 +7,7 @@ import '../screens/home/home_page.dart';
 import 'app_routes.dart';
 import '../screens/auth/register_page.dart';
 import '../screens/profile/profile_page.dart';
-
+import '../screens/doctors/doctors_page.dart';
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   redirect: (context, state) async {
@@ -42,6 +42,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.profile,
       builder: (context, state) => const ProfilePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.doctors,
+      builder: (context, state) => const DoctorsPage(),
     ),
   ],
 );

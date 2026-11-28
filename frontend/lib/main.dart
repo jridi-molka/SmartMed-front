@@ -3,11 +3,16 @@ import 'package:provider/provider.dart';
 
 import 'providers/user_provider.dart';
 import 'routes/app_router.dart';
+import 'providers/doctor_provider.dart';
+
 
 void main() {
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => UserProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => DoctorProvider()),
+      ],
       child: const SmartMedApp(),
     ),
   );
