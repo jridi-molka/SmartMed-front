@@ -8,6 +8,11 @@ import 'app_routes.dart';
 import '../screens/auth/register_page.dart';
 import '../screens/profile/profile_page.dart';
 import '../screens/doctors/doctors_page.dart';
+import '../screens/doctors/doctor_detail_page.dart';
+
+
+
+
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   redirect: (context, state) async {
@@ -46,6 +51,13 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.doctors,
       builder: (context, state) => const DoctorsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.doctorDetail,
+      builder: (context, state) {
+        final id = int.parse(state.pathParameters['id']!);
+        return DoctorDetailPage(doctorId: id);
+      },
     ),
   ],
 );

@@ -6,6 +6,13 @@ import 'package:provider/provider.dart';
 import '../../providers/doctor_provider.dart';
 import '../../widgets/doctor_card.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../routes/app_routes.dart';
+
+
+
+
 class DoctorsPage extends StatefulWidget {
   const DoctorsPage({super.key});
 
@@ -149,9 +156,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
         final doctor = p.items[index];
         return DoctorCard(
           doctor: doctor,
-          onTap: () {
-            // La fiche détaillée arrive à l'étape suivante.
-          },
+          onTap: () => context.push(AppRoutes.doctorDetailPath(doctor.id)),
         );
       },
     );
