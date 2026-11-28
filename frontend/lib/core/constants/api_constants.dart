@@ -12,4 +12,21 @@ class ApiConstants {
 
   static String doctor(int id) => '/doctors/$id';
   static String doctorSchedule(int id) => '/doctors/$id/schedule';
+
+    // ---- Sprint 3 : rendez-vous ----
+  static String doctorSlots(int doctorId, String date) =>
+      '/doctors/$doctorId/slots?date=$date';
+  static const appointments = '/appointments';
+  static const myAppointments = '/appointments/me';
+  static String cancelAppointment(int id) => '/appointments/$id/cancel';
+  static const doctorAgenda = '/doctors/me/appointments';
+  static String appointmentStatus(int id) => '/appointments/$id/status';
+
+  // ---- Sprint 3 : file d'attente ----
+  static const queueCheckIn = '/queue/check-in';
+  static const queueMe = '/queue/me';
+  static const queueDoctor = '/queue/doctor';
+  static const queueCallNext = '/queue/call-next';
+  static String queueStart(int id) => '/queue/$id/start';
+  static String queueFinish(int id) => '/queue/$id/finish';
 }
