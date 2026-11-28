@@ -2,6 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../models/doctor.dart';
 import '../../services/doctor_service.dart';
+import '../../models/schedule_slot.dart';
+
+
+const _jours = [
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
+];
+
+
 
 class DoctorDetailPage extends StatefulWidget {
   final int doctorId;
@@ -15,18 +29,21 @@ class DoctorDetailPage extends StatefulWidget {
 class _DoctorDetailPageState extends State<DoctorDetailPage> {
   final DoctorService _service = DoctorService();
   late Future<Doctor> _future;
+  late Future<List<ScheduleSlot>> _scheduleFuture;
 
   @override
   void initState() {
     super.initState();
     _future = _service.getDoctor(widget.doctorId);
+    _scheduleFuture = _service.getDoctorSchedule(widget.doctorId);
   }
 
   void _retry() {
     setState(() {
       _future = _service.getDoctor(widget.doctorId);
+      _scheduleFuture = _service.getDoctorSchedule(widget.doctorId);
     });
-  }
+  } 
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +99,52 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
         Text('À propos', style: textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(hasBio ? d.bio! : 'Aucune présentation pour le moment.'),
+        const SizedBox(height: 24),
+        Text('Horaires', style: textTheme.titleMedium),
+        const SizedBox(height: 8),
+        _buildSchedule(),
       ],
+    );
+  }
+
+    Widget _buildSchedule() {
+    return FutureBuilder<List<ScheduleSlot>>(
+      future: _scheduleFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return const Text('Horaires indisponibles pour le moment.');
+        }
+        final slots = snapshot.data!;
+        if (slots.isEmpty) {
+          return const Text('Horaires non renseignés.');
+        }
+        return Column(
+          children: [
+            for (final s in slots)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 100,
+                      child: Text(
+                        _jours[s.weekday],
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Text('${s.startTime} – ${s.endTime}'),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 

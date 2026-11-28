@@ -117,7 +117,13 @@ class DoctorService {
         .toList();
   }
 
-
+  
+    Future<List<ScheduleSlot>> getDoctorSchedule(int id) async {
+    final response =
+        await _client.get(ApiConstants.doctorSchedule(id), auth: true);
+    if (response.statusCode == 200) return _parseSchedule(response.body);
+    throw ApiException(_errorMessage(response));
+  }
 
 
 
