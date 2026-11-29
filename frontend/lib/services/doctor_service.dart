@@ -17,11 +17,12 @@ class DoctorService {
     String? specialty,
     String? city,
     String? name,
+    String sort = 'name',
     int skip = 0,
     int limit = 20,
   }) async {
     // On n'envoie que les filtres réellement remplis.
-    final params = <String, String>{'skip': '$skip', 'limit': '$limit'};
+    final params = <String, String>{'skip': '$skip', 'limit': '$limit','sort': sort,};
     if (specialty != null && specialty.isNotEmpty) params['specialty'] = specialty;
     if (city != null && city.isNotEmpty) params['city'] = city;
     if (name != null && name.isNotEmpty) params['name'] = name;

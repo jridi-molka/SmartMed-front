@@ -17,6 +17,7 @@ class DoctorProvider extends ChangeNotifier {
   String _name = '';
   String? _specialty;
   String? _city;
+  String _sort = 'name'; // 'name' = A→Z, '-name' = Z→A
 
   // Numéro de la dernière recherche : sert à ignorer les réponses "en retard".
   int _requestId = 0;
@@ -29,6 +30,8 @@ class DoctorProvider extends ChangeNotifier {
   String get name => _name;
   String? get specialty => _specialty;
   String? get city => _city;
+  String get sort => _sort;
+  bool get hasFilters => _specialty != null || _city != null || _sort != 'name';
   bool get hasMore => _items.length < _total;
 
   Future<void> loadSpecialties() async {
@@ -52,6 +55,18 @@ class DoctorProvider extends ChangeNotifier {
     return search();
   }
 
+  Future<void> setSort(String value) {
+    _sort = value;
+    return search();
+  }
+
+  Future<void> clearFilters() {
+    _specialty = null;
+    _city = null;
+    _sort = 'name';
+    return search();
+  }
+
   /// Nouvelle recherche depuis le début (page 1).
   Future<void> search() async {
     final id = ++_requestId;
@@ -64,6 +79,7 @@ class DoctorProvider extends ChangeNotifier {
         name: _name,
         specialty: _specialty,
         city: _city,
+        sort: _sort,
       );
       if (id != _requestId) return; // une recherche plus récente a pris le relais
       _items = page.items;
@@ -94,6 +110,7 @@ class DoctorProvider extends ChangeNotifier {
         name: _name,
         specialty: _specialty,
         city: _city,
+        sort: _sort,
         skip: _items.length,
       );
       if (id != _requestId) return;
