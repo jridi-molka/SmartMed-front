@@ -56,6 +56,81 @@ class _DoctorsPageState extends State<DoctorsPage> {
     _debounce = Timer(const Duration(milliseconds: 400), p.search);
   }
 
+  // Les villes du seed. Il n'existe pas de route "liste des villes" : on les écrit ici.
+  static const _cities = ['Tunis', 'Sfax', 'Sousse'];
+
+  void _openFilters() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        // Consumer : le panneau se redessine quand on change un choix.
+        return Consumer<DoctorProvider>(
+          builder: (context, p, _) {
+            final titleStyle = Theme.of(context).textTheme.titleMedium;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Ville', style: titleStyle),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Toutes'),
+                        selected: p.city == null,
+                        onSelected: (_) => p.setCity(null),
+                      ),
+                      for (final c in _cities)
+                        ChoiceChip(
+                          label: Text(c),
+                          selected: p.city == c,
+                          onSelected: (_) => p.setCity(c),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Trier par', style: titleStyle),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Nom A → Z'),
+                        selected: p.sort == 'name',
+                        onSelected: (_) => p.setSort('name'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Nom Z → A'),
+                        selected: p.sort == '-name',
+                        onSelected: (_) => p.setSort('-name'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const Text('Voir les résultats'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: p.hasFilters ? p.clearFilters : null,
+                    child: const Text('Tout réinitialiser'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -65,16 +140,32 @@ class _DoctorsPageState extends State<DoctorsPage> {
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  onChanged: _onSearchChanged,
-                  decoration: const InputDecoration(
-                    hintText: 'Rechercher par nom',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        onChanged: _onSearchChanged,
+                        decoration: const InputDecoration(
+                          hintText: 'Rechercher par nom',
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Filtres',
+                      onPressed: _openFilters,
+                      icon: Badge(
+                        // Petit point quand un filtre de ville ou de tri est actif.
+                        isLabelVisible: p.city != null || p.sort != 'name',
+                        child: const Icon(Icons.tune),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               SizedBox(
