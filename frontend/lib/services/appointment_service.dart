@@ -3,8 +3,8 @@ import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../core/utils/response_utils.dart';
 import '../core/utils/time_utils.dart';
-import '../models/time_slots.dart';
 import '../models/appointment.dart';
+import '../models/time_slots.dart';
 
 class AppointmentService {
   final ApiClient _api = ApiClient();
@@ -20,7 +20,10 @@ class AppointmentService {
           .map((s) => TimeSlot.fromJson(s as Map<String, dynamic>))
           .toList();
     }
-    throw ApiException(errorMessage(response));
+    throw ApiException(
+      errorMessage(response),
+      statusCode: response.statusCode,
+    );
   }
 
   Future<Appointment> book({
@@ -39,9 +42,11 @@ class AppointmentService {
     );
 
     if (response.statusCode == 201) {
-      return Appointment.fromJson(
-          decodeJson(response) as Map<String, dynamic>);
+      return Appointment.fromJson(decodeJson(response) as Map<String, dynamic>);
     }
-    throw ApiException(errorMessage(response));
+    throw ApiException(
+      errorMessage(response),
+      statusCode: response.statusCode,
+    );
   }
 }
