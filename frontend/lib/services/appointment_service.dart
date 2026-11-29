@@ -22,25 +22,26 @@ class AppointmentService {
     }
     throw ApiException(errorMessage(response));
   }
-}
-Future<Appointment> book({
-  required int doctorId,
-  required DateTime day,
-  required String startTime,
-}) async {
-  final response = await _api.post(
-    ApiConstants.appointments,
-    body: {
-      'doctor_id': doctorId,
-      'date': apiDate(day),
-      'start_time': startTime,
-    },
-    auth: true,
-  );
 
-  if (response.statusCode == 201) {
-    return Appointment.fromJson(
-        decodeJson(response) as Map<String, dynamic>);
+  Future<Appointment> book({
+    required int doctorId,
+    required DateTime day,
+    required String startTime,
+  }) async {
+    final response = await _api.post(
+      ApiConstants.appointments,
+      body: {
+        'doctor_id': doctorId,
+        'date': apiDate(day),
+        'start_time': startTime,
+      },
+      auth: true,
+    );
+
+    if (response.statusCode == 201) {
+      return Appointment.fromJson(
+          decodeJson(response) as Map<String, dynamic>);
+    }
+    throw ApiException(errorMessage(response));
   }
-  throw ApiException(errorMessage(response));
 }
