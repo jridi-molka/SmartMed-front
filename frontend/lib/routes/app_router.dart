@@ -11,6 +11,8 @@ import '../screens/doctors/doctors_page.dart';
 import '../screens/doctors/doctor_detail_page.dart';
 
 import '../screens/appointments/slot_picker_page.dart';
+import '../screens/doctors/doctor_profile_page.dart';
+import '../screens/doctors/doctor_schedule_page.dart';
 
 
 final GoRouter appRouter = GoRouter(
@@ -66,5 +68,13 @@ final GoRouter appRouter = GoRouter(
         return SlotPickerPage(doctorId: id);
       },
     ),
+      path: AppRoutes.doctorProfile,
+      builder: (context, state) => const DoctorProfilePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.doctorSchedule,
+      builder: (context, state) => const DoctorSchedulePage(),
+    ),
+
   ],
 );
