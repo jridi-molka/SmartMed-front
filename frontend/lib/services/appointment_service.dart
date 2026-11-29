@@ -4,6 +4,7 @@ import '../core/network/api_exception.dart';
 import '../core/utils/response_utils.dart';
 import '../core/utils/time_utils.dart';
 import '../models/time_slots.dart';
+import '../models/appointment.dart';
 
 class AppointmentService {
   final ApiClient _api = ApiClient();
@@ -18,6 +19,28 @@ class AppointmentService {
       return (body['slots'] as List)
           .map((s) => TimeSlot.fromJson(s as Map<String, dynamic>))
           .toList();
+    }
+    throw ApiException(errorMessage(response));
+  }
+
+  Future<Appointment> book({
+    required int doctorId,
+    required DateTime day,
+    required String startTime,
+  }) async {
+    final response = await _api.post(
+      ApiConstants.appointments,
+      body: {
+        'doctor_id': doctorId,
+        'date': apiDate(day),
+        'start_time': startTime,
+      },
+      auth: true,
+    );
+
+    if (response.statusCode == 201) {
+      return Appointment.fromJson(
+          decodeJson(response) as Map<String, dynamic>);
     }
     throw ApiException(errorMessage(response));
   }
