@@ -5,6 +5,7 @@ class AppRoutes {
   static const String register = '/register';
   static const String profile = '/profile';
   static const String doctors = '/doctors';
-    static const String doctorDetail = '/doctors/:id';
+  static const String doctorDetail = '/doctors/:id';
   static String doctorDetailPath(int id) => '/doctors/$id';
+  static const doctorBook = '/doctors/:id/book';
 }

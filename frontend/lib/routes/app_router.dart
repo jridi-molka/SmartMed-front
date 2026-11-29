@@ -10,7 +10,7 @@ import '../screens/profile/profile_page.dart';
 import '../screens/doctors/doctors_page.dart';
 import '../screens/doctors/doctor_detail_page.dart';
 
-
+import '../screens/appointments/slot_picker_page.dart';
 
 
 final GoRouter appRouter = GoRouter(
@@ -57,6 +57,13 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final id = int.parse(state.pathParameters['id']!);
         return DoctorDetailPage(doctorId: id);
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.doctorBook,
+      builder: (context, state) {
+        final id = int.parse(state.pathParameters['id']!);
+        return SlotPickerPage(doctorId: id);
       },
     ),
   ],

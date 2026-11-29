@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'providers/doctor_provider.dart';
 import 'providers/user_provider.dart';
 import 'routes/app_router.dart';
-import 'providers/doctor_provider.dart';
-
 
 void main() {
   runApp(
@@ -29,6 +28,13 @@ class SmartMedApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0E7C86)),
         scaffoldBackgroundColor: const Color(0xFFF4F8FA),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF4F8FA),
+          foregroundColor: Color(0xFF12333A),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+        ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
