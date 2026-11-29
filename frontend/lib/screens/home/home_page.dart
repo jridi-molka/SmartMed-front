@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../providers/user_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/home_action_card.dart';
+import '../../widgets/find_doctor_button.dart';
+import '../../widgets/step_tile.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -34,50 +38,359 @@ class _HomePageState extends State<HomePage> {
     context.go(AppRoutes.login);
   }
 
+  // ---------- Contenu ----------
+
   Widget _buildContent(UserProvider provider) {
-    if (provider.isLoading) return const CircularProgressIndicator();
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
     final error = provider.error;
-    if (error != null) return Text(error);
+    if (error != null) {
+      return Center(child: Text(error));
+    }
 
     final user = provider.user;
     if (user == null) return const SizedBox.shrink();
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Bonjour, ${user.name} !',
-          style: Theme.of(context).textTheme.headlineSmall,
+    final isDoctor = user.role == 'doctor';
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            _buildHero(user.name, user.role),
+            const SizedBox(height: 24),
+            if (user.role == 'patient') ..._buildPatientSections(),
+            if (isDoctor) ..._buildDoctorSections(),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(user.email),
-        const SizedBox(height: 4),
-        Text('Rôle : ${user.role}'),
-        if (user.role == 'patient') ...[
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () => context.push(AppRoutes.doctors),
-            icon: const Icon(Icons.search),
-            label: const Text('Trouver un médecin'),
+      ),
+    );
+  }
+
+  List<Widget> _buildPatientSections() {
+    return [
+      FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
+      const SizedBox(height: 28),
+      _sectionTitle('Prochain rendez-vous'),
+      // T3 : cette carte affichera le vrai prochain rendez-vous.
+      _buildNextAppointmentCard(),
+      const SizedBox(height: 28),
+      _sectionTitle('Comment ça marche'),
+      const IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: StepTile(
+                icon: Icons.search,
+                title: 'Trouvez',
+                subtitle: 'le bon médecin',
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: StepTile(
+                icon: Icons.event_available_outlined,
+                title: 'Réservez',
+                subtitle: 'un créneau libre',
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: StepTile(
+                icon: Icons.timelapse,
+                title: 'Suivez',
+                subtitle: 'votre file en direct',
+              ),
+            ),
+          ],
         ),
-      ],
-        if (user.role == 'doctor') ...[
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () => context.push(AppRoutes.doctorProfile),
-            icon: const Icon(Icons.badge),
-            label: const Text('Mon profil médecin'),
+      ),
+    ];
+  }
+
+  List<Widget> _buildDoctorSections() {
+    return [
+      _sectionTitle('Espace médecin'),
+      HomeActionCard(
+        icon: Icons.badge_outlined,
+        title: 'Mon profil professionnel',
+        subtitle: 'Spécialité, adresse, durée de consultation',
+        onTap: () => context.push(AppRoutes.doctorProfile),
+      ),
+      const SizedBox(height: 12),
+      HomeActionCard(
+        icon: Icons.schedule,
+        title: 'Mes horaires',
+        subtitle: 'Définissez vos plages de consultation',
+        onTap: () => context.push(AppRoutes.doctorSchedule),
+      ),
+      // T4 : la carte « Mon agenda » viendra ici.
+    ];
+  }
+
+  // ---------- Morceaux de dessin ----------
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHero(String name, String role) {
+    final greeting = DateTime.now().hour >= 18 ? 'Bonsoir' : 'Bonjour';
+    final isDoctor = role == 'doctor';
+    final tagline = isDoctor
+        ? 'Gérez votre agenda et votre file de patients.'
+        : 'Réservez, suivez votre file, évitez l\'attente.';
+    const labels = {
+      'patient': 'Patient',
+      'doctor': 'Médecin',
+      'admin': 'Administrateur',
+    };
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.tealDark, AppColors.tealLight],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.teal.withAlpha(70),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => context.push(AppRoutes.doctorSchedule),
-            icon: const Icon(Icons.schedule),
-            label: const Text('Mes horaires'),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            Positioned(right: -30, top: -30, child: _circle(150, 28)),
+            Positioned(right: 50, bottom: -60, child: _circle(120, 20)),
+            Positioned(
+              right: 22,
+              top: 22,
+              child: Icon(
+                Icons.health_and_safety_outlined,
+                size: 56,
+                color: Colors.white.withAlpha(90),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 22, 90, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    greeting,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Colors.white.withAlpha(220),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(45),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      labels[role] ?? role,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    tagline,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withAlpha(220),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        
+      ),
+    );
+  }
+
+  Widget _circle(double size, int alpha) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withAlpha(alpha),
+      ),
+    );
+  }
+
+  Widget _buildNextAppointmentCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.mint,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(
+              Icons.event_available_outlined,
+              color: AppColors.teal,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: 16),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Aucun rendez-vous à venir',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Réservez en quelques secondes avec un médecin.',
+                  style: TextStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(UserProvider provider) {
+    final name = provider.user?.name ?? '';
+    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
+
+    return AppBar(
+      centerTitle: false,
+      titleSpacing: 20,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.tealDark, AppColors.tealLight],
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.health_and_safety,
+                color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 10),
+          const Text(
+            'SmartMed',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.tealDark,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        PopupMenuButton<String>(
+          tooltip: 'Mon compte',
+          offset: const Offset(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          onSelected: (value) {
+            if (value == 'profile') context.push(AppRoutes.profile);
+            if (value == 'logout') _logout();
+          },
+          itemBuilder: (_) => const <PopupMenuEntry<String>>[
+            PopupMenuItem(
+              value: 'profile',
+              child: Row(
+                children: [
+                  Icon(Icons.person_outline, size: 20),
+                  SizedBox(width: 12),
+                  Text('Mon profil'),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: 'logout',
+              child: Row(
+                children: [
+                  Icon(Icons.logout, size: 20),
+                  SizedBox(width: 12),
+                  Text('Se déconnecter'),
+                ],
+              ),
+            ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: CircleAvatar(
+              radius: 18,
+              backgroundColor: AppColors.teal,
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
-    ],
     );
   }
 
@@ -86,22 +399,8 @@ class _HomePageState extends State<HomePage> {
     final provider = context.watch<UserProvider>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('SmartMed'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            tooltip: 'Mon profil',
-            onPressed: () => context.push(AppRoutes.profile),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Se déconnecter',
-            onPressed: _logout,
-          ),
-        ],
-      ),
-      body: Center(child: _buildContent(provider)),
+      appBar: _buildAppBar(provider),
+      body: _buildContent(provider),
     );
   }
 }
