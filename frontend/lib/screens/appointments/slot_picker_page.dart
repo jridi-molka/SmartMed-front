@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/time_slots.dart';
+import '../../routes/app_routes.dart';
 import '../../services/appointment_service.dart';
 import '../../widgets/day_chip.dart';
 import '../../widgets/slot_pill.dart';
 
 class SlotPickerPage extends StatefulWidget {
   final int doctorId;
+  final String? doctorName;
   final AppointmentService service;
 
   SlotPickerPage({
     super.key,
     required this.doctorId,
+    this.doctorName,
     AppointmentService? service,
   }) : service = service ?? AppointmentService();
 
@@ -41,6 +45,7 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
   List<TimeSlot> _slots = [];
   TimeSlot? _selectedSlot;
   bool _isLoading = true;
+  bool _isSaving = false;
   String? _error;
   int _requestId = 0;
 
@@ -86,11 +91,83 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
     _loadSlots();
   }
 
-  void _onConfirmPressed(TimeSlot slot) {
-    // T2 : ici viendra la boîte de confirmation et la réservation.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Créneau ${hhmm(slot.startTime)} choisi')),
+  Future<void> _onConfirmPressed(TimeSlot slot) async {
+    if (_isSaving) return;
+    final d = _selectedDay;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirmer le rendez-vous ?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.doctorName != null)
+              _dialogLine(Icons.person_outline, widget.doctorName!),
+            _dialogLine(
+              Icons.event_outlined,
+              '${_weekdaysLong[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}',
+            ),
+            _dialogLine(
+              Icons.schedule,
+              '${hhmm(slot.startTime)} - ${hhmm(slot.endTime)}',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
     );
+
+    if (confirmed != true || !mounted) return;
+    await _book(slot);
+  }
+
+  Future<void> _book(TimeSlot slot) async {
+    setState(() => _isSaving = true);
+
+    try {
+      await widget.service.book(
+        doctorId: widget.doctorId,
+        day: _selectedDay,
+        startTime: slot.startTime,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Rendez-vous confirmé !')),
+      );
+      // T3 : cette destination deviendra « Mes rendez-vous ».
+      context.go(AppRoutes.home);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 409) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Ce créneau vient d'être pris")),
+        );
+        await _loadSlots();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible de joindre le serveur')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -105,6 +182,19 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
         ],
       ),
       bottomNavigationBar: _buildBottomBar(),
+    );
+  }
+
+  Widget _dialogLine(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: _grey),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
+        ],
+      ),
     );
   }
 
@@ -277,12 +367,22 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: FilledButton(
-            onPressed: slot == null ? null : () => _onConfirmPressed(slot),
-            child: Text(
-              slot == null
-                  ? 'Choisissez une heure'
-                  : 'Continuer · ${hhmm(slot.startTime)}',
-            ),
+            onPressed:
+                (slot == null || _isSaving) ? null : () => _onConfirmPressed(slot),
+            child: _isSaving
+                ? const SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    slot == null
+                        ? 'Choisissez une heure'
+                        : 'Continuer · ${hhmm(slot.startTime)}',
+                  ),
           ),
         ),
       ),

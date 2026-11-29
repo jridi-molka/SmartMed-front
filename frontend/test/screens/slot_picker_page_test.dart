@@ -4,6 +4,8 @@ import 'package:frontend/models/time_slots.dart';
 import 'package:frontend/screens/appointments/slot_picker_page.dart';
 import 'package:frontend/services/appointment_service.dart';
 
+
+
 class FakeAppointmentService extends AppointmentService {
   final List<TimeSlot> slots;
   FakeAppointmentService(this.slots);
