@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/core/constants/api_constants.dart';
-import '../../lib/models/time_slots.dart';
+import 'package:frontend/core/constants/api_constants.dart';
+import 'package:frontend/models/time_slots.dart';
 
 void main() {
   test('TimeSlot.fromJson lit start_time, end_time et available', () {
