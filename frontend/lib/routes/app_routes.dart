@@ -11,5 +11,6 @@ class AppRoutes {
   static const String doctorProfile = '/doctor-profile';
   static const String doctorSchedule = '/doctor-schedule';
   static const String myAppointments = '/my-appointments';
-    static const String doctorAgenda = '/doctor-agenda';
+  static const String doctorAgenda = '/doctor-agenda';
+  static const String queue = '/queue';
 }

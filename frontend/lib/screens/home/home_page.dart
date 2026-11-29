@@ -11,6 +11,7 @@ import '../../services/auth_service.dart';
 import '../../widgets/find_doctor_button.dart';
 import '../../widgets/home_action_card.dart';
 import '../../widgets/step_tile.dart';
+import '../../providers/queue_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -52,6 +53,8 @@ class _HomePageState extends State<HomePage> {
     appointmentProvider.clear();
     if (!mounted) return;
     context.go(AppRoutes.login);
+    final queueProvider = context.read<QueueProvider>();
+    queueProvider.clear();
   }
 
   // ---------- Contenu ----------
@@ -86,13 +89,29 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    
   }
 
   List<Widget> _buildPatientSections() {
     final appointments = context.watch<AppointmentProvider>();
+    final now = DateTime.now();
+    final hasAppointmentToday = appointments.upcoming.any((a) =>
+        a.status == 'booked' &&
+        a.date.year == now.year &&
+        a.date.month == now.month &&
+        a.date.day == now.day);
 
     return [
       FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
+      if (hasAppointmentToday) ...[
+        const SizedBox(height: 12),
+        HomeActionCard(
+          icon: Icons.timelapse,
+          title: 'Suivre ma file',
+          subtitle: 'Position et attente estimée',
+          onTap: () => context.push(AppRoutes.queue),
+        ),
+      ],
       const SizedBox(height: 28),
       _sectionTitle('Prochain rendez-vous'),
       _buildNextAppointmentCard(appointments),
