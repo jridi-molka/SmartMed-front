@@ -58,10 +58,8 @@ class AppointmentService {
     );
 
     if (response.statusCode == 200) {
-      final body = decodeJson(response);
-      // Le Backend peut renvoyer une liste directe ou { "items": [...] }.
-      final list = body is List ? body : (body as Map<String, dynamic>)['items'];
-      return (list as List)
+      final list = decodeJson(response) as List;
+      return list
           .map((a) => Appointment.fromJson(a as Map<String, dynamic>))
           .toList();
     }
