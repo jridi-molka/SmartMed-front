@@ -68,6 +68,7 @@ final GoRouter appRouter = GoRouter(
         return SlotPickerPage(doctorId: id);
       },
     ),
+    GoRoute(
       path: AppRoutes.doctorProfile,
       builder: (context, state) => const DoctorProfilePage(),
     ),
