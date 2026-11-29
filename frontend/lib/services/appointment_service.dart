@@ -1,0 +1,24 @@
+import '../core/constants/api_constants.dart';
+import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
+import '../core/utils/response_utils.dart';
+import '../core/utils/time_utils.dart';
+import '../models/time_slots.dart';
+
+class AppointmentService {
+  final ApiClient _api = ApiClient();
+
+  Future<List<TimeSlot>> getSlots(int doctorId, DateTime day) async {
+    final response = await _api.get(
+      ApiConstants.doctorSlots(doctorId, apiDate(day)),
+      auth: true,
+    );
+    if (response.statusCode == 200) {
+      final body = decodeJson(response) as Map<String, dynamic>;
+      return (body['slots'] as List)
+          .map((s) => TimeSlot.fromJson(s as Map<String, dynamic>))
+          .toList();
+    }
+    throw ApiException(errorMessage(response));
+  }
+}

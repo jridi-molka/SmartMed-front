@@ -7,6 +7,7 @@ class AppRoutes {
   static const String doctors = '/doctors';
   static const String doctorDetail = '/doctors/:id';
   static String doctorDetailPath(int id) => '/doctors/$id';
+  static const doctorBook = '/doctors/:id/book';
   static const String doctorProfile = '/doctor-profile';
   static const String doctorSchedule = '/doctor-schedule';
 }
