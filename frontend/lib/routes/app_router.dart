@@ -13,6 +13,7 @@ import '../screens/doctors/doctors_page.dart';
 import '../screens/home/home_page.dart';
 import '../screens/profile/profile_page.dart';
 import 'app_routes.dart';
+import '../screens/doctors/doctor_agenda_page.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -78,6 +79,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.myAppointments,
       builder: (context, state) => const MyAppointmentsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.doctorAgenda,
+      builder: (context, state) => DoctorAgendaPage(),
     ),
   ],
 );

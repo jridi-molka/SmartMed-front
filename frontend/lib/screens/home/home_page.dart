@@ -154,7 +154,13 @@ class _HomePageState extends State<HomePage> {
         subtitle: 'Définissez vos plages de consultation',
         onTap: () => context.push(AppRoutes.doctorSchedule),
       ),
-      // T4 : la carte « Mon agenda » viendra ici.
+      const SizedBox(height: 12),
+      HomeActionCard(
+        icon: Icons.calendar_month_outlined,
+        title: 'Mon agenda',
+        subtitle: 'Rendez-vous du jour et statuts',
+        onTap: () => context.push(AppRoutes.doctorAgenda),
+      ),
     ];
   }
 
