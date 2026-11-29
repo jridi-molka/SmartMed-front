@@ -10,4 +10,5 @@ class AppRoutes {
   static const doctorBook = '/doctors/:id/book';
   static const String doctorProfile = '/doctor-profile';
   static const String doctorSchedule = '/doctor-schedule';
+  static const String myAppointments = '/my-appointments';
 }

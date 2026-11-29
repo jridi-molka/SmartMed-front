@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/time_utils.dart';
+import '../../providers/appointment_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/home_action_card.dart';
 import '../../widgets/find_doctor_button.dart';
+import '../../widgets/home_action_card.dart';
 import '../../widgets/step_tile.dart';
 
 class HomePage extends StatefulWidget {
@@ -23,17 +25,31 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    context.read<UserProvider>().loadUser();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final userProvider = context.read<UserProvider>();
+    final appointmentProvider = context.read<AppointmentProvider>();
+
+    await userProvider.loadUser();
+    if (!mounted) return;
+
+    if (userProvider.user?.role == 'patient') {
+      appointmentProvider.load();
+    }
   }
 
   Future<void> _logout() async {
     final userProvider = context.read<UserProvider>();
+    final appointmentProvider = context.read<AppointmentProvider>();
     try {
       await _authService.logout();
     } catch (_) {
       // Le service supprime déjà le token local dans tous les cas.
     }
     userProvider.clear();
+    appointmentProvider.clear();
     if (!mounted) return;
     context.go(AppRoutes.login);
   }
@@ -73,12 +89,20 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Widget> _buildPatientSections() {
+    final appointments = context.watch<AppointmentProvider>();
+
     return [
       FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
       const SizedBox(height: 28),
       _sectionTitle('Prochain rendez-vous'),
-      // T3 : cette carte affichera le vrai prochain rendez-vous.
-      _buildNextAppointmentCard(),
+      _buildNextAppointmentCard(appointments),
+      const SizedBox(height: 12),
+      HomeActionCard(
+        icon: Icons.event_note_outlined,
+        title: 'Mes rendez-vous',
+        subtitle: 'Consulter ou annuler mes rendez-vous',
+        onTap: () => context.push(AppRoutes.myAppointments),
+      ),
       const SizedBox(height: 28),
       _sectionTitle('Comment ça marche'),
       const IntrinsicHeight(
@@ -261,51 +285,65 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildNextAppointmentCard() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.mint,
-              borderRadius: BorderRadius.circular(16),
+  Widget _buildNextAppointmentCard(AppointmentProvider appointments) {
+    final next =
+        appointments.upcoming.isEmpty ? null : appointments.upcoming.first;
+
+    final title = next == null
+        ? 'Aucun rendez-vous à venir'
+        : next.doctor.name;
+    final subtitle = next == null
+        ? 'Réservez en quelques secondes avec un médecin.'
+        : '${next.date.day}/${next.date.month}/${next.date.year} '
+            'à ${hhmm(next.startTime)} · ${next.doctor.specialty}';
+
+    return GestureDetector(
+      onTap: next == null ? null : () => context.push(AppRoutes.myAppointments),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.mint,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.event_available_outlined,
+                color: AppColors.teal,
+                size: 26,
+              ),
             ),
-            child: const Icon(
-              Icons.event_available_outlined,
-              color: AppColors.teal,
-              size: 26,
-            ),
-          ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Aucun rendez-vous à venir',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
                   ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Réservez en quelques secondes avec un médecin.',
-                  style: TextStyle(color: AppColors.muted),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

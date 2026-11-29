@@ -49,4 +49,38 @@ class AppointmentService {
       statusCode: response.statusCode,
     );
   }
+
+  /// [when] vaut 'upcoming' (à venir) ou 'past' (passés).
+  Future<List<Appointment>> getMyAppointments(String when) async {
+    final response = await _api.get(
+      '${ApiConstants.myAppointments}?when=$when',
+      auth: true,
+    );
+
+    if (response.statusCode == 200) {
+      final body = decodeJson(response);
+      // Le Backend peut renvoyer une liste directe ou { "items": [...] }.
+      final list = body is List ? body : (body as Map<String, dynamic>)['items'];
+      return (list as List)
+          .map((a) => Appointment.fromJson(a as Map<String, dynamic>))
+          .toList();
+    }
+    throw ApiException(
+      errorMessage(response),
+      statusCode: response.statusCode,
+    );
+  }
+
+  Future<void> cancel(int appointmentId) async {
+    final response = await _api.post(
+      ApiConstants.cancelAppointment(appointmentId),
+      auth: true,
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 204) return;
+    throw ApiException(
+      errorMessage(response),
+      statusCode: response.statusCode,
+    );
+  }
 }

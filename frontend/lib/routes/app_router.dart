@@ -1,19 +1,18 @@
 import 'package:go_router/go_router.dart';
 
 import '../core/storage/token_storage.dart';
-import '../screens/auth/login_page.dart';
-import '../screens/auth/splash_page.dart';
-import '../screens/home/home_page.dart';
-import 'app_routes.dart';
-import '../screens/auth/register_page.dart';
-import '../screens/profile/profile_page.dart';
-import '../screens/doctors/doctors_page.dart';
-import '../screens/doctors/doctor_detail_page.dart';
-
+import '../screens/appointments/my_appointments_page.dart';
 import '../screens/appointments/slot_picker_page.dart';
+import '../screens/auth/login_page.dart';
+import '../screens/auth/register_page.dart';
+import '../screens/auth/splash_page.dart';
+import '../screens/doctors/doctor_detail_page.dart';
 import '../screens/doctors/doctor_profile_page.dart';
 import '../screens/doctors/doctor_schedule_page.dart';
-
+import '../screens/doctors/doctors_page.dart';
+import '../screens/home/home_page.dart';
+import '../screens/profile/profile_page.dart';
+import 'app_routes.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -76,6 +75,9 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.doctorSchedule,
       builder: (context, state) => const DoctorSchedulePage(),
     ),
-
+    GoRoute(
+      path: AppRoutes.myAppointments,
+      builder: (context, state) => const MyAppointmentsPage(),
+    ),
   ],
 );
