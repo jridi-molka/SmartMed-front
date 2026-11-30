@@ -89,5 +89,6 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.queue,
       builder: (context, state) => const QueuePage(),
     ),
+    
   ],
 );

@@ -13,4 +13,5 @@ class AppRoutes {
   static const String myAppointments = '/my-appointments';
   static const String doctorAgenda = '/doctor-agenda';
   static const String queue = '/queue';
+  static String doctorBookPath(int id) => '/doctors/$id/book';
 }

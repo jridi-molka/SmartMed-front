@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../models/doctor.dart';
 import '../../services/doctor_service.dart';
 import '../../models/schedule_slot.dart';
+import 'package:go_router/go_router.dart';
+import '../../routes/app_routes.dart';
 
 
 const _jours = [
@@ -103,19 +105,14 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
         Text('Horaires', style: textTheme.titleMedium),
         const SizedBox(height: 8),
         _buildSchedule(),
-                const SizedBox(height: 24),
-        // TODO Sprint 3 : activer ce bouton et ouvrir l'écran de réservation
-        // (créneaux libres, BF10), en passant l'identifiant du médecin.
+        const SizedBox(height: 24),
         FilledButton.icon(
-          onPressed: null, // null = bouton grisé
+          onPressed: () => context.push(
+            AppRoutes.doctorBookPath(d.id),
+            extra: d.name,
+          ),
           icon: const Icon(Icons.event_available),
           label: const Text('Prendre rendez-vous'),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Bientôt disponible',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey),
         ),
       ],
     );
