@@ -180,6 +180,13 @@ class _HomePageState extends State<HomePage> {
         subtitle: 'Rendez-vous du jour et statuts',
         onTap: () => context.push(AppRoutes.doctorAgenda),
       ),
+      const SizedBox(height: 12),
+      HomeActionCard(
+        icon: Icons.groups_outlined,
+        title: "Ma file d'attente",
+        subtitle: 'Appeler, démarrer et terminer les consultations',
+        onTap: () => context.push(AppRoutes.doctorQueue),
+      ),
     ];
   }
 
