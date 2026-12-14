@@ -13,6 +13,9 @@ import '../../widgets/day_chip.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/slot_pill.dart';
 import '../../widgets/state_message.dart';
+import 'package:provider/provider.dart';
+import '../../providers/appointment_provider.dart';
+import '../../providers/queue_provider.dart';
 
 class SlotPickerPage extends StatefulWidget {
   final int doctorId;
@@ -199,11 +202,19 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
         startTime: slot.startTime,
       );
       if (!mounted) return;
+
+      // On prévient les providers : un rendez-vous vient d'être créé.
+      final appointments = context.read<AppointmentProvider>();
+      final queue = context.read<QueueProvider>();
+      await appointments.load();
+      await queue.refresh();
+
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Rendez-vous confirmé !')));
-      // T3 : cette destination deviendra « Mes rendez-vous ».
       context.go(AppRoutes.home);
+     
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.statusCode == 409) {
