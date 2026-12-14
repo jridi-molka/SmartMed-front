@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/schedule_slot.dart';
+import '../../core/theme/app_colors.dart';
 import '../../services/doctor_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/button_loader.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
 
 const _dayNames = [
   'Lundi',
@@ -100,11 +105,13 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
         _snack('${_dayNames[i]} : l\'heure de début doit être avant la fin');
         return;
       }
-      slots.add(ScheduleSlot(
-        weekday: i,
-        startTime: _format(d.start),
-        endTime: _format(d.end),
-      ));
+      slots.add(
+        ScheduleSlot(
+          weekday: i,
+          startTime: _format(d.start),
+          endTime: _format(d.end),
+        ),
+      );
     }
 
     setState(() => _saving = true);
@@ -123,86 +130,140 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes horaires')),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          const HeroHeader(
+            title: 'Mes horaires',
+            subtitle: 'Vos plages de consultation de la semaine',
+            illustration: HeroIcon(icon: Icons.schedule),
+          ),
+          Expanded(child: _buildBody()),
+        ],
+      ),
     );
   }
 
   Widget _buildBody() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_error!),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () {
-                setState(() {});
-                _load();
-              },
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
+      return StateMessage.error(
+        _error!,
+        onRetry: () {
+          setState(() {});
+          _load();
+        },
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        for (var i = 0; i < 7; i++) _buildDay(i),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: _saving
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Enregistrer'),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          children: [
+            const Text(
+              'Activez vos jours de consultation et touchez une heure pour la '
+              'modifier.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 16),
+            for (var i = 0; i < 7; i++) ...[
+              _buildDay(i),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: _saving ? const ButtonLoader() : const Text('Enregistrer'),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   Widget _buildDay(int i) {
     final d = _days[i];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          children: [
-            Switch(
-              value: d.working,
-              onChanged: (v) => setState(() => d.working = v),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      child: Row(
+        children: [
+          AvatarCircle(
+            icon: d.working
+                ? Icons.event_available_outlined
+                : Icons.bedtime_outlined,
+            size: 44,
+            color: d.working ? AppColors.primary : AppColors.muted,
+            background: d.working
+                ? AppColors.primarySoft
+                : AppColors.background,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _dayNames[i],
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (d.working)
+                  Row(
+                    children: [
+                      _timeButton(_format(d.start), () => _pick(d, true)),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.arrow_forward,
+                          size: 16,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      _timeButton(_format(d.end), () => _pick(d, false)),
+                    ],
+                  )
+                else
+                  const Text('Repos', style: TextStyle(color: AppColors.muted)),
+              ],
             ),
-            SizedBox(width: 90, child: Text(_dayNames[i])),
-            const Spacer(),
-            if (d.working) ...[
-              TextButton(
-                onPressed: () => _pick(d, true),
-                child: Text(_format(d.start)),
-              ),
-              const Text('→'),
-              TextButton(
-                onPressed: () => _pick(d, false),
-                child: Text(_format(d.end)),
-              ),
-            ] else
-              const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Text('Repos'),
-              ),
-          ],
+          ),
+          Switch(
+            value: d.working,
+            onChanged: (v) => setState(() => d.working = v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timeButton(String label, VoidCallback onTap) {
+    return Material(
+      color: AppColors.mint,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.tealDark,
+            ),
+          ),
         ),
       ),
     );

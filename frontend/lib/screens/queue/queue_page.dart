@@ -10,6 +10,11 @@ import '../../models/appointment.dart';
 import '../../models/queue_status.dart';
 import '../../providers/appointment_provider.dart';
 import '../../providers/queue_provider.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/button_loader.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
+import '../../widgets/status_pill.dart';
 
 class QueuePage extends StatefulWidget {
   const QueuePage({super.key});
@@ -45,9 +50,7 @@ class _QueuePageState extends State<QueuePage> {
   // ---------- Actions ----------
 
   void _showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   String _checkInMessage(ApiException e) {
@@ -90,7 +93,8 @@ class _QueuePageState extends State<QueuePage> {
   Appointment? _todayAppointment(AppointmentProvider appointments) {
     final now = DateTime.now();
     for (final a in appointments.upcoming) {
-      final isToday = a.date.year == now.year &&
+      final isToday =
+          a.date.year == now.year &&
           a.date.month == now.month &&
           a.date.day == now.day;
       if (a.status == 'booked' && isToday) return a;
@@ -112,8 +116,16 @@ class _QueuePageState extends State<QueuePage> {
     final appointments = context.watch<AppointmentProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Ma file d'attente")),
-      body: _buildBody(queue, appointments),
+      body: Column(
+        children: [
+          const HeroHeader(
+            title: "Ma file d'attente",
+            subtitle: 'Suivez votre passage en temps réel',
+            illustration: HeroIcon(icon: Icons.timelapse),
+          ),
+          Expanded(child: _buildBody(queue, appointments)),
+        ],
+      ),
     );
   }
 
@@ -125,83 +137,79 @@ class _QueuePageState extends State<QueuePage> {
     final status = queue.status;
 
     if (status == null && queue.error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(queue.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: queue.refresh,
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return StateMessage.error(queue.error!, onRetry: queue.refresh);
     }
 
     return RefreshIndicator(
       onRefresh: queue.refresh,
-      child: ListView(
+      child: ContentList(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
         children: [
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: status == null
-                  ? _buildEmpty(_todayAppointment(appointments))
-                  : _buildStatus(status, queue),
-            ),
-          ),
+          status == null
+              ? _buildEmpty(_todayAppointment(appointments))
+              : _buildStatus(status, queue),
         ],
       ),
     );
   }
 
   Widget _buildEmpty(Appointment? today) {
-    return Column(
-      children: [
-        const SizedBox(height: 48),
-        Icon(Icons.hourglass_empty, size: 56, color: Colors.grey.shade400),
-        const SizedBox(height: 16),
-        const Text(
-          "Vous n'êtes dans aucune file aujourd'hui",
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.muted,
+    return AppCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 112,
+              height: 112,
+              decoration: const BoxDecoration(
+                color: AppColors.primarySoft,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.hourglass_empty,
+                size: 52,
+                color: AppColors.primary,
+              ),
+            ),
           ),
-        ),
-        if (today != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            "Rendez-vous aujourd'hui à ${hhmm(today.startTime)} "
-            'avec ${today.doctor.name}',
+          const SizedBox(height: 20),
+          const Text(
+            "Vous n'êtes dans aucune file aujourd'hui",
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
           ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _isCheckingIn ? null : () => _checkIn(today),
-            child: _isCheckingIn
-                ? const SizedBox(
-                    height: 22,
-                    width: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Text('Je suis là'),
-          ),
+          if (today == null) ...[
+            const SizedBox(height: 6),
+            const Text(
+              "Le check-in s'ouvre le jour de votre rendez-vous.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted),
+            ),
+          ] else ...[
+            const SizedBox(height: 6),
+            Text(
+              "Rendez-vous aujourd'hui à ${hhmm(today.startTime)} "
+              'avec ${today.doctor.name}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: _isCheckingIn ? null : () => _checkIn(today),
+              icon: _isCheckingIn
+                  ? const ButtonLoader()
+                  : const Icon(Icons.how_to_reg_outlined),
+              label: const Text('Je suis là'),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -212,32 +220,41 @@ class _QueuePageState extends State<QueuePage> {
         if (s.status == 'called')
           _banner(
             Icons.notifications_active_outlined,
-            "C'est bientôt à vous, présentez-vous",
-            AppColors.teal,
+            "C'est bientôt à vous",
+            'Présentez-vous au cabinet.',
+            AppColors.primary,
           ),
         if (s.status == 'in_consultation')
           _banner(
             Icons.medical_services_outlined,
             'Vous êtes en consultation',
-            AppColors.tealDark,
+            'Bonne consultation !',
+            AppColors.accent,
           ),
         if (s.status == 'waiting') _buildPositionCard(s),
         const SizedBox(height: 16),
-        Text(
-          'Mis à jour à ${_hm(s.updatedAt)}',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.update, size: 16, color: AppColors.muted),
+            const SizedBox(width: 6),
+            Text(
+              'Mis à jour à ${_hm(s.updatedAt)}',
+              style: const TextStyle(color: AppColors.muted),
+            ),
+          ],
         ),
         if (queue.error != null) ...[
           const SizedBox(height: 6),
           Text(
             'Mise à jour impossible : ${queue.error}',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.red.shade400),
+            style: const TextStyle(fontSize: 12, color: AppColors.coral),
           ),
         ],
         const SizedBox(height: 16),
         OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
           onPressed: queue.refresh,
           icon: const Icon(Icons.refresh),
           label: const Text('Rafraîchir'),
@@ -246,25 +263,54 @@ class _QueuePageState extends State<QueuePage> {
     );
   }
 
-  Widget _banner(IconData icon, String text, Color color) {
+  Widget _banner(IconData icon, String title, String subtitle, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color, Color.lerp(color, Colors.white, 0.25)!],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: color.withAlpha(60),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white, size: 32),
+          Container(
+            width: 60,
+            height: 60,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 30),
+          ),
           const SizedBox(width: 16),
           Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: Colors.white.withAlpha(220)),
+                ),
+              ],
             ),
           ),
         ],
@@ -276,49 +322,82 @@ class _QueuePageState extends State<QueuePage> {
     final before = s.patientsBefore == 0
         ? 'Vous êtes le prochain'
         : '${s.patientsBefore} patient${s.patientsBefore > 1 ? 's' : ''} '
-            'avant vous';
+              'avant vous';
     final wait = waitText(s);
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Column(
         children: [
-          const Text(
-            'Votre position',
-            style: TextStyle(color: AppColors.muted),
-          ),
-          Text(
-            '${s.position}',
-            style: const TextStyle(
-              fontSize: 72,
-              fontWeight: FontWeight.w800,
-              color: AppColors.tealDark,
+          const StatusPill(status: 'waiting', label: 'En attente'),
+          const SizedBox(height: 18),
+          Container(
+            width: 168,
+            height: 168,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primarySoft,
+              border: Border.all(
+                color: AppColors.primary.withAlpha(50),
+                width: 10,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Position',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+                FittedBox(
+                  child: Text(
+                    '${s.position}',
+                    style: const TextStyle(
+                      fontSize: 72,
+                      height: 1.05,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: 18),
           Text(
             before,
+            textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
           ),
           if (wait != null) ...[
             const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.timelapse, color: AppColors.teal),
-                const SizedBox(width: 8),
-                Flexible(child: Text(wait)),
-              ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.timelapse, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      wait,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],

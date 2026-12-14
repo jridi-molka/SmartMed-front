@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-
-import '../../models/doctor.dart';
-import '../../services/doctor_service.dart';
-import '../../models/schedule_slot.dart';
 import 'package:go_router/go_router.dart';
-import '../../routes/app_routes.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../models/doctor.dart';
+import '../../models/schedule_slot.dart';
+import '../../routes/app_routes.dart';
+import '../../services/doctor_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
 
 const _jours = [
   'Lundi',
@@ -16,8 +19,6 @@ const _jours = [
   'Samedi',
   'Dimanche',
 ];
-
-
 
 class DoctorDetailPage extends StatefulWidget {
   final int doctorId;
@@ -45,80 +46,194 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
       _future = _service.getDoctor(widget.doctorId);
       _scheduleFuture = _service.getDoctorSchedule(widget.doctorId);
     });
-  } 
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Fiche du médecin')),
-      body: FutureBuilder<Doctor>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('${snapshot.error}'),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _retry,
-                    child: const Text('Réessayer'),
+    return FutureBuilder<Doctor>(
+      future: _future,
+      builder: (context, snapshot) {
+        final doctor =
+            snapshot.connectionState == ConnectionState.done &&
+                !snapshot.hasError
+            ? snapshot.data
+            : null;
+
+        Widget body;
+        if (snapshot.connectionState != ConnectionState.done) {
+          body = const Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          body = StateMessage.error('${snapshot.error}', onRetry: _retry);
+        } else {
+          body = _buildDetail(snapshot.data!);
+        }
+
+        return Scaffold(
+          body: Column(
+            children: [
+              _buildHero(doctor),
+              Expanded(child: body),
+            ],
+          ),
+          bottomNavigationBar: doctor == null ? null : _buildBottomBar(doctor),
+        );
+      },
+    );
+  }
+
+  String _orDefault(String? v) => v == null || v.isEmpty ? 'Non renseignée' : v;
+
+  Widget _buildHero(Doctor? d) {
+    if (d == null) {
+      return const HeroHeader(
+        title: 'Fiche du médecin',
+        subtitle: 'Chargement du profil…',
+        illustration: HeroIcon(icon: Icons.person),
+      );
+    }
+
+    return HeroHeader(
+      content: Row(
+        children: [
+          const HeroIcon(icon: Icons.person, size: 80),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  d.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(45),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    d.specialty,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                if (d.city != null && d.city!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 16,
+                        color: AppColors.heroSubtitle,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          d.city!,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.heroSubtitle),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            );
-          }
-          return _buildDetail(context, snapshot.data!);
-        },
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildDetail(BuildContext context, Doctor d) {
-    final textTheme = Theme.of(context).textTheme;
+  Widget _buildDetail(Doctor d) {
     final hasBio = d.bio != null && d.bio!.isNotEmpty;
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    return ContentList(
       children: [
-        const Center(
-          child: CircleAvatar(radius: 44, child: Icon(Icons.person, size: 44)),
-        ),
-        const SizedBox(height: 16),
-        Text(d.name, style: textTheme.headlineSmall, textAlign: TextAlign.center),
-        const SizedBox(height: 4),
-        Text(d.specialty, style: textTheme.titleMedium, textAlign: TextAlign.center),
-        const SizedBox(height: 24),
-        _infoRow(Icons.location_city, 'Ville', d.city),
-        _infoRow(Icons.place, 'Adresse', d.address),
-        _infoRow(Icons.timer, 'Durée d\'une consultation',
-            '${d.consultationDurationMin} min'),
-        const SizedBox(height: 16),
-        Text('À propos', style: textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(hasBio ? d.bio! : 'Aucune présentation pour le moment.'),
-        const SizedBox(height: 24),
-        Text('Horaires', style: textTheme.titleMedium),
-        const SizedBox(height: 8),
-        _buildSchedule(),
-        const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: () => context.push(
-            AppRoutes.doctorBookPath(d.id),
-            extra: d.name,
+        const SectionTitle('Informations'),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Column(
+            children: [
+              InfoRow(
+                icon: Icons.location_city_outlined,
+                label: 'Ville',
+                value: _orDefault(d.city),
+              ),
+              InfoRow(
+                icon: Icons.place_outlined,
+                label: 'Adresse',
+                value: _orDefault(d.address),
+              ),
+              InfoRow(
+                icon: Icons.timer_outlined,
+                label: "Durée d'une consultation",
+                value: '${d.consultationDurationMin} min',
+              ),
+            ],
           ),
-          icon: const Icon(Icons.event_available),
-          label: const Text('Prendre rendez-vous'),
         ),
+        const SizedBox(height: 24),
+        const SectionTitle('À propos'),
+        AppCard(
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              hasBio ? d.bio! : 'Aucune présentation pour le moment.',
+              style: TextStyle(
+                height: 1.5,
+                color: hasBio ? AppColors.ink : AppColors.muted,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const SectionTitle('Horaires'),
+        AppCard(child: _buildSchedule()),
       ],
     );
   }
 
-    Widget _buildSchedule() {
+  Widget _buildBottomBar(Doctor d) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: AppCard.shadow,
+      ),
+      child: SafeArea(
+        top: false,
+        child: MaxWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+            child: FilledButton.icon(
+              onPressed: () =>
+                  context.push(AppRoutes.doctorBookPath(d.id), extra: d.name),
+              icon: const Icon(Icons.event_available),
+              label: const Text('Prendre rendez-vous'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSchedule() {
     return FutureBuilder<List<ScheduleSlot>>(
       future: _scheduleFuture,
       builder: (context, snapshot) {
@@ -129,49 +244,59 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
           );
         }
         if (snapshot.hasError) {
-          return const Text('Horaires indisponibles pour le moment.');
+          return const Text(
+            'Horaires indisponibles pour le moment.',
+            style: TextStyle(color: AppColors.muted),
+          );
         }
         final slots = snapshot.data!;
         if (slots.isEmpty) {
-          return const Text('Horaires non renseignés.');
+          return const Text(
+            'Horaires non renseignés.',
+            style: TextStyle(color: AppColors.muted),
+          );
         }
         return Column(
           children: [
-            for (final s in slots)
+            for (var i = 0; i < slots.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: AppColors.border),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 100,
+                    Expanded(
                       child: Text(
-                        _jours[s.weekday],
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        _jours[slots[i].weekday],
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
                       ),
                     ),
-                    Text('${s.startTime} – ${s.endTime}'),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${slots[i].startTime} – ${slots[i].endTime}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
+            ],
           ],
         );
       },
-    );
-  }
-
-  Widget _infoRow(IconData icon, String label, String? value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 12),
-          Text('$label : ', style: const TextStyle(fontWeight: FontWeight.w600)),
-          Expanded(
-            child: Text(value == null || value.isEmpty ? 'Non renseignée' : value),
-          ),
-        ],
-      ),
     );
   }
 }

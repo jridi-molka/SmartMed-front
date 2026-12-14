@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/theme/app_theme.dart';
 import 'providers/appointment_provider.dart';
 import 'providers/doctor_provider.dart';
 import 'providers/user_provider.dart';
@@ -29,29 +30,7 @@ class SmartMedApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'SmartMed',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0E7C86)),
-        scaffoldBackgroundColor: const Color(0xFFF4F8FA),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF4F8FA),
-          foregroundColor: Color(0xFF12333A),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: true,
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
+      theme: AppTheme.light,
       routerConfig: appRouter,
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+/// Champ de saisie avec icône. Le style (fond blanc, bordure, focus sarcelle)
+/// vient de l'inputDecorationTheme de AppTheme.
 class AppTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -22,8 +24,6 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(12);
-
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
@@ -33,23 +33,6 @@ class AppTextField extends StatelessWidget {
         labelText: label,
         prefixIcon: Icon(icon),
         suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: borderRadius,
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: borderRadius,
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: borderRadius,
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.primary,
-            width: 2,
-          ),
-        ),
       ),
     );
   }

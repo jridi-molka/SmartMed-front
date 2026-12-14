@@ -7,12 +7,16 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/queue_entry.dart';
 import '../../services/queue_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
+import '../../widgets/status_pill.dart';
 
 class DoctorQueuePage extends StatefulWidget {
   final QueueService service;
 
   DoctorQueuePage({super.key, QueueService? service})
-      : service = service ?? QueueService();
+    : service = service ?? QueueService();
 
   @override
   State<DoctorQueuePage> createState() => _DoctorQueuePageState();
@@ -75,9 +79,7 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
   // ---------- Actions ----------
 
   void _showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// Exécute une action du médecin, puis recharge la file.
@@ -134,21 +136,13 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
   // ---------- Affichage ----------
 
   String _statusLabel(String status) => switch (status) {
-        'waiting' => 'En attente',
-        'called' => 'Appelé',
-        'in_consultation' => 'En consultation',
-        'done' => 'Terminé',
-        'skipped' => 'Ignoré',
-        _ => status,
-      };
-
-  Color _statusColor(String status) => switch (status) {
-        'waiting' => AppColors.muted,
-        'called' => Colors.orange.shade700,
-        'in_consultation' => AppColors.teal,
-        'done' => Colors.green.shade600,
-        _ => Colors.red.shade400,
-      };
+    'waiting' => 'En attente',
+    'called' => 'Appelé',
+    'in_consultation' => 'En consultation',
+    'done' => 'Terminé',
+    'skipped' => 'Ignoré',
+    _ => status,
+  };
 
   String _hm(DateTime t) {
     final h = t.hour.toString().padLeft(2, '0');
@@ -158,9 +152,21 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
 
   @override
   Widget build(BuildContext context) {
+    final waiting = _entries.where((e) => e.status == 'waiting').length;
+
     return Scaffold(
-      appBar: AppBar(title: const Text("Ma file d'attente")),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          HeroHeader(
+            title: "Ma file d'attente",
+            subtitle: _entries.isEmpty
+                ? "Les patients du jour s'affichent ici"
+                : '$waiting patient${waiting > 1 ? 's' : ''} en attente',
+            illustration: const HeroIcon(icon: Icons.groups),
+          ),
+          Expanded(child: _buildBody()),
+        ],
+      ),
     );
   }
 
@@ -170,91 +176,51 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
     }
 
     if (_error != null && _entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _load,
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return StateMessage.error(_error!, onRetry: _load);
     }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          children: [
+    return RefreshIndicator(
+      onRefresh: () => _load(silent: true),
+      child: ContentList(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          FilledButton.icon(
+            onPressed: _isBusy ? null : _callNext,
+            icon: const Icon(Icons.campaign_outlined),
+            label: const Text('Appeler le suivant'),
+          ),
+          if (_error != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: FilledButton.icon(
-                onPressed: _isBusy ? null : _callNext,
-                icon: const Icon(Icons.campaign_outlined),
-                label: const Text('Appeler le suivant'),
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                'Mise à jour impossible : $_error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: AppColors.coral),
               ),
             ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Mise à jour impossible : $_error',
-                  style: TextStyle(fontSize: 12, color: Colors.red.shade400),
-                ),
-              ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => _load(silent: true),
-                child: _entries.isEmpty ? _buildEmpty() : _buildList(),
-              ),
-            ),
-          ],
-        ),
+          const SizedBox(height: 20),
+          if (_entries.isEmpty)
+            const StateMessage(
+              icon: Icons.groups_outlined,
+              title: "Aucun patient dans la file aujourd'hui",
+              subtitle: 'Les patients apparaissent ici après leur check-in.',
+            )
+          else
+            for (final entry in _entries) ...[
+              _buildEntry(entry),
+              const SizedBox(height: 16),
+            ],
+        ],
       ),
     );
   }
 
-  Widget _buildEmpty() {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: const [
-        SizedBox(height: 80),
-        Center(
-          child: Text(
-            "Aucun patient dans la file aujourd'hui",
-            style: TextStyle(fontSize: 16, color: AppColors.muted),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildList() {
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      itemCount: _entries.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, i) => _buildEntry(_entries[i]),
-    );
-  }
-
   Widget _buildEntry(QueueEntry entry) {
-    final color = _statusColor(entry.status);
-
     Widget? action;
     if (entry.status == 'called') {
       action = FilledButton(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 40),
+          minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         onPressed: _isBusy ? null : () => _start(entry),
@@ -263,76 +229,65 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
     } else if (entry.status == 'in_consultation') {
       action = FilledButton(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 40),
+          minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16),
+          backgroundColor: AppColors.accent,
         ),
         onPressed: _isBusy ? null : () => _finish(entry),
         child: const Text('Terminer'),
       );
     }
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Row(
         children: [
-          Text(
-            hhmm(entry.appointmentTime),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.tealDark,
+          Container(
+            width: 68,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              hhmm(entry.appointmentTime),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   entry.patientName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Arrivé à ${_hm(entry.checkedInAt)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.muted,
-                  ),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: color.withAlpha(30),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _statusLabel(entry.status),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
+                const SizedBox(height: 8),
+                StatusPill(
+                  status: entry.status,
+                  label: _statusLabel(entry.status),
                 ),
               ],
             ),
           ),
-          if (action != null) ...[
-            const SizedBox(width: 8),
-            action,
-          ],
+          if (action != null) ...[const SizedBox(width: 8), action],
         ],
       ),
     );
