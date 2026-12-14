@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_colors.dart';
+
 class SlotPill extends StatelessWidget {
   final String label;
   final bool available;
@@ -16,41 +18,39 @@ class SlotPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final Color background;
     final Color borderColor;
     final Color textColor;
     if (!available) {
-      background = const Color(0xFFEEF2F4);
-      borderColor = Colors.transparent;
-      textColor = const Color(0xFF9AA8AD);
+      background = AppColors.background;
+      borderColor = AppColors.border;
+      textColor = AppColors.muted;
     } else if (selected) {
-      background = scheme.primary;
-      borderColor = scheme.primary;
-      textColor = scheme.onPrimary;
+      background = AppColors.primary;
+      borderColor = AppColors.primary;
+      textColor = Colors.white;
     } else {
-      background = Colors.white;
-      borderColor = scheme.primary.withAlpha(110);
-      textColor = scheme.primary;
+      background = AppColors.primarySoft;
+      borderColor = AppColors.primarySoft;
+      textColor = AppColors.primary;
     }
+    final radius = BorderRadius.circular(20);
 
     return Material(
       color: background,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         side: BorderSide(color: borderColor),
       ),
       child: InkWell(
-        customBorder: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        customBorder: RoundedRectangleBorder(borderRadius: radius),
         onTap: available ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Text(
             label,
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               color: textColor,
               decoration: available ? null : TextDecoration.lineThrough,
             ),

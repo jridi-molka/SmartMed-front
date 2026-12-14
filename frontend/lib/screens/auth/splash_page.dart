@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../routes/app_routes.dart';
+import '../../widgets/hero_header.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -25,32 +27,62 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.medical_services_rounded,
-              size: 80,
-              color: colors.primary,
+      backgroundColor: AppColors.primary,
+      body: Stack(
+        children: [
+          Positioned(
+            right: -80,
+            top: -60,
+            child: _circle(260, AppColors.primaryLight.withAlpha(140)),
+          ),
+          Positioned(
+            left: -60,
+            bottom: -80,
+            child: _circle(220, AppColors.heroCircle.withAlpha(80)),
+          ),
+          const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                HeroIcon(icon: Icons.health_and_safety, size: 104),
+                SizedBox(height: 22),
+                Text(
+                  'SmartMed',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Vos rendez-vous médicaux, sans attente',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.heroSubtitle),
+                ),
+                SizedBox(height: 36),
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.6,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'SmartMed',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: colors.primary,
-              ),
-            ),
-            const SizedBox(height: 32),
-            const CircularProgressIndicator(),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _circle(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
     );
   }
 }

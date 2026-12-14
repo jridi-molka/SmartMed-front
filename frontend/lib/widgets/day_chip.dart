@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_colors.dart';
+import 'app_card.dart';
+
 class DayChip extends StatelessWidget {
   final String weekday;
   final int day;
@@ -18,33 +21,40 @@ class DayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fg = selected ? scheme.onPrimary : const Color(0xFF12333A);
-    final border = selected ? scheme.primary : const Color(0xFFD9E4E8);
+    final fg = selected ? Colors.white : AppColors.ink;
+    final soft = selected ? AppColors.heroSubtitle : AppColors.muted;
+    final radius = BorderRadius.circular(20);
 
-    return Material(
-      color: selected ? scheme.primary : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: border),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: selected ? null : AppCard.shadow,
       ),
-      child: InkWell(
-        customBorder: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        onTap: onTap,
-        child: SizedBox(
-          width: 64,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(weekday, style: TextStyle(fontSize: 12, color: fg.withAlpha(204))),
-              const SizedBox(height: 4),
-              Text('$day',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg)),
-              const SizedBox(height: 2),
-              Text(month, style: TextStyle(fontSize: 12, color: fg.withAlpha(204))),
-            ],
+      child: Material(
+        color: selected ? AppColors.primary : Colors.white,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: SizedBox(
+            width: 64,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(weekday, style: TextStyle(fontSize: 12, color: soft)),
+                const SizedBox(height: 4),
+                Text(
+                  '$day',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(month, style: TextStyle(fontSize: 12, color: soft)),
+              ],
+            ),
           ),
         ),
       ),

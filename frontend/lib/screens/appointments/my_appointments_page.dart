@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
 import '../../providers/appointment_provider.dart';
+import '../../widgets/app_card.dart';
 import '../../widgets/appointment_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
 
 class MyAppointmentsPage extends StatefulWidget {
   const MyAppointmentsPage({super.key});
@@ -24,9 +28,7 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
   }
 
   void _showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   String _cancelMessage(ApiException e) {
@@ -42,18 +44,42 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Annuler le rendez-vous ?'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        icon: const AvatarCircle(
+          icon: Icons.event_busy_outlined,
+          size: 64,
+          color: AppColors.coral,
+          background: AppColors.coralSoft,
+        ),
+        title: const Text(
+          'Annuler le rendez-vous ?',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
         content: Text(
           '${a.doctor.name}\n'
           '${a.date.day}/${a.date.month}/${a.date.year} à ${hhmm(a.startTime)}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted, height: 1.5),
         ),
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Non, garder'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              backgroundColor: AppColors.coral,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Oui, annuler'),
           ),
@@ -91,16 +117,38 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Mes rendez-vous'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'À venir'),
-              Tab(text: 'Passés'),
-            ],
-          ),
+        body: Column(
+          children: [
+            HeroHeader(
+              title: 'Mes rendez-vous',
+              subtitle: 'Retrouvez vos consultations passées et à venir',
+              illustration: const HeroIcon(icon: Icons.event_note),
+              bottom: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(40),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: TabBar(
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  indicator: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  labelColor: AppColors.primary,
+                  unselectedLabelColor: Colors.white,
+                  labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  tabs: const [
+                    Tab(text: 'À venir', height: 42),
+                    Tab(text: 'Passés', height: 42),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: _buildBody(provider)),
+          ],
         ),
-        body: _buildBody(provider),
       ),
     );
   }
@@ -112,22 +160,7 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
 
     final error = provider.error;
     if (error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: provider.load,
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return StateMessage.error(error, onRetry: provider.load);
     }
 
     return TabBarView(
@@ -152,29 +185,23 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
     required String emptyText,
   }) {
     if (items.isEmpty) {
-      return Center(
-        child: Text(emptyText, style: const TextStyle(fontSize: 16)),
-      );
+      return StateMessage(icon: Icons.event_note_outlined, title: emptyText);
     }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView.separated(
-          padding: const EdgeInsets.all(20),
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, i) {
-            final a = items[i];
-            final cancellable =
-                canCancel && a.status == 'booked' && !_isCancelling;
-            return AppointmentCard(
-              appointment: a,
-              onCancel: cancellable ? () => _confirmCancel(a) : null,
-            );
-          },
-        ),
+    return MaxWidth(
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 16),
+        itemBuilder: (context, i) {
+          final a = items[i];
+          final cancellable =
+              canCancel && a.status == 'booked' && !_isCancelling;
+          return AppointmentCard(
+            appointment: a,
+            onCancel: cancellable ? () => _confirmCancel(a) : null,
+          );
+        },
       ),
     );
   }

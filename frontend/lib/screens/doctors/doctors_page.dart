@@ -1,17 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../providers/doctor_provider.dart';
-import '../../widgets/doctor_card.dart';
-
-import 'package:go_router/go_router.dart';
-
 import '../../routes/app_routes.dart';
-
-
-
+import '../../widgets/app_card.dart';
+import '../../widgets/doctor_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
 
 class DoctorsPage extends StatefulWidget {
   const DoctorsPage({super.key});
@@ -67,17 +66,31 @@ class _DoctorsPageState extends State<DoctorsPage> {
         // Consumer : le panneau se redessine quand on change un choix.
         return Consumer<DoctorProvider>(
           builder: (context, p, _) {
-            final titleStyle = Theme.of(context).textTheme.titleMedium;
-            return Padding(
+            const titleStyle = TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            );
+            return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text(
+                    'Filtres',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Text('Ville', style: titleStyle),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       ChoiceChip(
                         label: const Text('Toutes'),
@@ -97,6 +110,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       ChoiceChip(
                         label: const Text('Nom A → Z'),
@@ -129,81 +143,107 @@ class _DoctorsPageState extends State<DoctorsPage> {
     );
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Trouver un médecin')),
       body: Consumer<DoctorProvider>(
         builder: (context, p, _) {
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        onChanged: _onSearchChanged,
-                        decoration: const InputDecoration(
-                          hintText: 'Rechercher par nom',
-                          prefixIcon: Icon(Icons.search),
-                          border: OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      tooltip: 'Filtres',
-                      onPressed: _openFilters,
-                      icon: Badge(
-                        // Petit point quand un filtre de ville ou de tri est actif.
-                        isLabelVisible: p.city != null || p.sort != 'name',
-                        child: const Icon(Icons.tune),
-                      ),
-                    ),
-                  ],
-                ),
+              HeroHeader(
+                title: 'Trouver un médecin',
+                subtitle: 'Des spécialistes disponibles près de chez vous',
+                illustration: const HeroIcon(icon: Icons.person_search),
+                bottom: _buildSearchBar(p),
               ),
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ChoiceChip(
-                        label: const Text('Toutes'),
-                        selected: p.specialty == null,
-                        onSelected: (_) => p.setSpecialty(null),
+              MaxWidth(
+                child: SizedBox(
+                  height: 60,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                    children: [
+                      _specialtyChip(
+                        'Toutes',
+                        p.specialty == null,
+                        () => p.setSpecialty(null),
                       ),
-                    ),
-                    for (final s in p.specialties)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text(s),
-                          selected: p.specialty == s,
-                          onSelected: (_) =>
-                              p.setSpecialty(p.specialty == s ? null : s),
+                      for (final s in p.specialties)
+                        _specialtyChip(
+                          s,
+                          p.specialty == s,
+                          () => p.setSpecialty(p.specialty == s ? null : s),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (!p.isLoading && p.error == null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text('${p.total} médecin(s)'),
+                MaxWidth(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${p.total} médecin(s)',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               Expanded(child: _buildBody(p)),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSearchBar(DoctorProvider p) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            onChanged: _onSearchChanged,
+            decoration: const InputDecoration(
+              hintText: 'Rechercher par nom',
+              prefixIcon: Icon(Icons.search, color: AppColors.primary),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          child: IconButton(
+            tooltip: 'Filtres',
+            onPressed: _openFilters,
+            padding: const EdgeInsets.all(14),
+            icon: Badge(
+              // Petit point quand un filtre de ville ou de tri est actif.
+              isLabelVisible: p.city != null || p.sort != 'name',
+              child: const Icon(Icons.tune, color: AppColors.primary),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _specialtyChip(String label, bool selected, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
       ),
     );
   }
@@ -215,41 +255,37 @@ class _DoctorsPageState extends State<DoctorsPage> {
     }
     // État 2 : erreur
     if (p.error != null && p.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(p.error!),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: p.search,
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
-      );
+      return StateMessage.error(p.error!, onRetry: p.search);
     }
     // État 3 : aucun résultat
     if (p.items.isEmpty) {
-      return const Center(child: Text('Aucun médecin trouvé'));
+      return const StateMessage(
+        icon: Icons.person_search_outlined,
+        title: 'Aucun médecin trouvé',
+        subtitle: 'Essayez un autre nom ou une autre spécialité.',
+      );
     }
     // État 4 : la liste
-    return ListView.builder(
-      controller: _scrollController,
-      itemCount: p.items.length + (p.hasMore ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index == p.items.length) {
-          return const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+    return MaxWidth(
+      child: ListView.separated(
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        itemCount: p.items.length + (p.hasMore ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(height: 16),
+        itemBuilder: (context, index) {
+          if (index == p.items.length) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final doctor = p.items[index];
+          return DoctorCard(
+            doctor: doctor,
+            onTap: () => context.push(AppRoutes.doctorDetailPath(doctor.id)),
           );
-        }
-        final doctor = p.items[index];
-        return DoctorCard(
-          doctor: doctor,
-          onTap: () => context.push(AppRoutes.doctorDetailPath(doctor.id)),
-        );
-      },
+        },
+      ),
     );
   }
 }

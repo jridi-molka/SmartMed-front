@@ -5,12 +5,16 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/agenda_item.dart';
 import '../../services/agenda_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
+import '../../widgets/status_pill.dart';
 
 class DoctorAgendaPage extends StatefulWidget {
   final AgendaService service;
 
   DoctorAgendaPage({super.key, AgendaService? service})
-      : service = service ?? AgendaService();
+    : service = service ?? AgendaService();
 
   @override
   State<DoctorAgendaPage> createState() => _DoctorAgendaPageState();
@@ -18,11 +22,27 @@ class DoctorAgendaPage extends StatefulWidget {
 
 class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
   static const _weekdaysLong = [
-    'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'
+    'Lundi',
+    'Mardi',
+    'Mercredi',
+    'Jeudi',
+    'Vendredi',
+    'Samedi',
+    'Dimanche',
   ];
   static const _months = [
-    'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre',
   ];
 
   late DateTime _day;
@@ -91,9 +111,7 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
   }
 
   void _showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _changeStatus(AgendaItem item, String newStatus) async {
@@ -132,28 +150,24 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
   }
 
   String _statusLabel(String status) => switch (status) {
-        'booked' => 'À venir',
-        'completed' => 'Terminé',
-        'no_show' => 'Absent',
-        'cancelled' => 'Annulé',
-        _ => status,
-      };
-
-  Color _statusColor(String status) => switch (status) {
-        'booked' => AppColors.teal,
-        'completed' => Colors.green.shade600,
-        'no_show' => Colors.orange.shade700,
-        'cancelled' => Colors.red.shade400,
-        _ => AppColors.muted,
-      };
+    'booked' => 'À venir',
+    'completed' => 'Terminé',
+    'no_show' => 'Absent',
+    'cancelled' => 'Annulé',
+    _ => status,
+  };
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon agenda')),
       body: Column(
         children: [
-          _buildDayBar(),
+          HeroHeader(
+            title: 'Mon agenda',
+            subtitle: 'Vos rendez-vous de la journée',
+            illustration: const HeroIcon(icon: Icons.calendar_month),
+            bottom: _buildDayBar(),
+          ),
           Expanded(child: _buildContent()),
         ],
       ),
@@ -162,13 +176,17 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
 
   Widget _buildDayBar() {
     final d = _day;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(40),
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Row(
         children: [
-          IconButton(
+          HeroRoundButton(
+            icon: Icons.chevron_left,
             tooltip: 'Jour précédent',
-            icon: const Icon(Icons.chevron_left),
             onPressed: () => _goDay(-1),
           ),
           Expanded(
@@ -176,30 +194,37 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
               borderRadius: BorderRadius.circular(12),
               onTap: _pickDay,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
                   children: [
                     Text(
                       '${_weekdaysLong[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 2),
                     const Text(
                       'Toucher pour choisir une date',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.heroSubtitle,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          IconButton(
+          HeroRoundButton(
+            icon: Icons.chevron_right,
             tooltip: 'Jour suivant',
-            icon: const Icon(Icons.chevron_right),
             onPressed: () => _goDay(1),
           ),
         ],
@@ -214,105 +239,77 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
 
     final error = _error;
     if (error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _loadAgenda,
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return StateMessage.error(error, onRetry: _loadAgenda);
     }
 
     if (_items.isEmpty) {
-      return const Center(
-        child: Text(
-          'Aucun rendez-vous ce jour',
-          style: TextStyle(fontSize: 16),
-        ),
+      return const StateMessage(
+        icon: Icons.event_busy_outlined,
+        title: 'Aucun rendez-vous ce jour',
+        subtitle: 'Changez de jour avec les flèches ou le calendrier.',
       );
     }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          itemCount: _items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, i) => _buildItem(_items[i]),
-        ),
+    return MaxWidth(
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 16),
+        itemBuilder: (context, i) => _buildItem(_items[i]),
       ),
     );
   }
 
   Widget _buildItem(AgendaItem item) {
-    final color = _statusColor(item.status);
     final isUpdating = _updatingId == item.id;
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Row(
         children: [
-          Column(
-            children: [
-              Text(
-                hhmm(item.startTime),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.tealDark,
+          Container(
+            width: 68,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  hhmm(item.startTime),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
                 ),
-              ),
-              Text(
-                hhmm(item.endTime),
-                style: const TextStyle(color: AppColors.muted),
-              ),
-            ],
+                Text(
+                  hhmm(item.endTime),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   item.patientName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: color.withAlpha(30),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _statusLabel(item.status),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
+                const SizedBox(height: 8),
+                StatusPill(
+                  status: item.status,
+                  label: _statusLabel(item.status),
                 ),
               ],
             ),
@@ -327,13 +324,18 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
             PopupMenuButton<String>(
               tooltip: 'Actions',
               enabled: _updatingId == null,
+              icon: const Icon(Icons.more_vert, color: AppColors.muted),
               onSelected: (status) => _changeStatus(item, status),
               itemBuilder: (_) => const <PopupMenuEntry<String>>[
                 PopupMenuItem(
                   value: 'completed',
                   child: Row(
                     children: [
-                      Icon(Icons.check_circle_outline, size: 20),
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: 20,
+                        color: AppColors.accent,
+                      ),
                       SizedBox(width: 12),
                       Text('Terminé'),
                     ],
@@ -343,7 +345,11 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
                   value: 'no_show',
                   child: Row(
                     children: [
-                      Icon(Icons.person_off_outlined, size: 20),
+                      Icon(
+                        Icons.person_off_outlined,
+                        size: 20,
+                        color: AppColors.amber,
+                      ),
                       SizedBox(width: 12),
                       Text('Absent'),
                     ],

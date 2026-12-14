@@ -4,14 +4,19 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
+import '../../models/appointment.dart';
+import '../../models/user.dart';
 import '../../providers/appointment_provider.dart';
+import '../../providers/doctor_provider.dart';
+import '../../providers/queue_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/app_card.dart';
 import '../../widgets/find_doctor_button.dart';
+import '../../widgets/hero_header.dart';
 import '../../widgets/home_action_card.dart';
-import '../../widgets/step_tile.dart';
-import '../../providers/queue_provider.dart';
+import '../../widgets/state_message.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,6 +28,38 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _authService = AuthService();
 
+  static const _weekdays = [
+    'Lun.',
+    'Mar.',
+    'Mer.',
+    'Jeu.',
+    'Ven.',
+    'Sam.',
+    'Dim.',
+  ];
+  static const _months = [
+    'janv.',
+    'févr.',
+    'mars',
+    'avr.',
+    'mai',
+    'juin',
+    'juil.',
+    'août',
+    'sept.',
+    'oct.',
+    'nov.',
+    'déc.',
+  ];
+
+  /// Couleurs (fond, icône) des tuiles de spécialités, utilisées à tour de rôle.
+  static const _tileColors = [
+    (AppColors.primarySoft, AppColors.primary),
+    (AppColors.accentSoft, AppColors.accent),
+    (AppColors.amberSoft, AppColors.amber),
+    (AppColors.coralSoft, AppColors.coral),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -32,12 +69,14 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadData() async {
     final userProvider = context.read<UserProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final doctorProvider = context.read<DoctorProvider>();
 
     await userProvider.loadUser();
     if (!mounted) return;
 
     if (userProvider.user?.role == 'patient') {
       appointmentProvider.load();
+      doctorProvider.loadSpecialties();
     }
   }
 
@@ -57,7 +96,27 @@ class _HomePageState extends State<HomePage> {
     queueProvider.clear();
   }
 
-  // ---------- Contenu ----------
+  void _openSpecialty(String specialty) {
+    context.read<DoctorProvider>().setSpecialty(specialty);
+    context.push(AppRoutes.doctors);
+  }
+
+  // ---------- Écran ----------
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<UserProvider>();
+    final user = provider.user;
+
+    return Scaffold(
+      body: Column(
+        children: [
+          _buildHero(user),
+          Expanded(child: _buildContent(provider)),
+        ],
+      ),
+    );
+  }
 
   Widget _buildContent(UserProvider provider) {
     if (provider.isLoading) {
@@ -66,411 +125,526 @@ class _HomePageState extends State<HomePage> {
 
     final error = provider.error;
     if (error != null) {
-      return Center(child: Text(error));
+      return StateMessage.error(error, onRetry: _loadData);
     }
 
     final user = provider.user;
     if (user == null) return const SizedBox.shrink();
 
-    final isDoctor = user.role == 'doctor';
+    return ContentList(
+      children: [
+        if (user.role == 'patient') ..._buildPatientSections(),
+        if (user.role == 'doctor') ..._buildDoctorSections(),
+      ],
+    );
+  }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
-            _buildHero(user.name, user.role),
-            const SizedBox(height: 24),
-            if (user.role == 'patient') ..._buildPatientSections(),
-            if (isDoctor) ..._buildDoctorSections(),
-          ],
+  // ---------- Hero ----------
+
+  Widget _buildHero(User? user) {
+    final firstName = (user?.name ?? '').trim().split(' ').first;
+    final isDoctor = user?.role == 'doctor';
+    final tagline = isDoctor
+        ? 'Gérez votre agenda et votre file de patients.'
+        : 'Comment vous sentez-vous aujourd\'hui ?';
+
+    return HeroHeader(
+      showBack: false,
+      leading: const Text(
+        'SmartMed',
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
+      ),
+      trailing: user == null ? null : _buildAccountMenu(user),
+      title: firstName.isEmpty ? 'Bonjour' : 'Bonjour, $firstName',
+      subtitle: tagline,
+      illustration: const HeartbeatLine(),
+      bottom: user == null || isDoctor
+          ? null
+          : FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
+    );
+  }
+
+  Widget _buildAccountMenu(User user) {
+    final initial = user.name.isEmpty ? '?' : user.name[0].toUpperCase();
+
+    return PopupMenuButton<String>(
+      tooltip: 'Mon compte',
+      offset: const Offset(0, 52),
+      onSelected: (value) {
+        if (value == 'profile') context.push(AppRoutes.profile);
+        if (value == 'logout') _logout();
+      },
+      itemBuilder: (_) => const <PopupMenuEntry<String>>[
+        PopupMenuItem(
+          value: 'profile',
+          child: Row(
+            children: [
+              Icon(Icons.person_outline, size: 20, color: AppColors.primary),
+              SizedBox(width: 12),
+              Text('Mon profil'),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'logout',
+          child: Row(
+            children: [
+              Icon(Icons.logout, size: 20, color: AppColors.coral),
+              SizedBox(width: 12),
+              Text('Se déconnecter'),
+            ],
+          ),
+        ),
+      ],
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withAlpha(90), width: 3),
+        ),
+        child: Text(
+          initial,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
         ),
       ),
     );
-    
   }
+
+  // ---------- Patient ----------
 
   List<Widget> _buildPatientSections() {
     final appointments = context.watch<AppointmentProvider>();
+    final specialties = context.watch<DoctorProvider>().specialties;
     final now = DateTime.now();
-    final hasAppointmentToday = appointments.upcoming.any((a) =>
-        a.status == 'booked' &&
-        a.date.year == now.year &&
-        a.date.month == now.month &&
-        a.date.day == now.day);
+    final hasAppointmentToday = appointments.upcoming.any(
+      (a) =>
+          a.status == 'booked' &&
+          a.date.year == now.year &&
+          a.date.month == now.month &&
+          a.date.day == now.day,
+    );
+    final next = appointments.upcoming.isEmpty
+        ? null
+        : appointments.upcoming.first;
 
     return [
-      FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
-      if (hasAppointmentToday) ...[
-        const SizedBox(height: 12),
-        HomeActionCard(
-          icon: Icons.timelapse,
-          title: 'Suivre ma file',
-          subtitle: 'Position et attente estimée',
-          onTap: () => context.push(AppRoutes.queue),
+      const SectionTitle('Prochain rendez-vous'),
+      next == null ? _buildNoAppointment() : _buildTicket(next),
+      if (specialties.isNotEmpty) ...[
+        const SizedBox(height: 28),
+        const SectionTitle('Spécialités'),
+        SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: specialties.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) => _buildSpecialtyTile(
+              specialties[i],
+              _tileColors[i % _tileColors.length],
+            ),
+          ),
         ),
       ],
       const SizedBox(height: 28),
-      _sectionTitle('Prochain rendez-vous'),
-      _buildNextAppointmentCard(appointments),
-      const SizedBox(height: 12),
+      const SectionTitle('Accès rapide'),
       HomeActionCard(
         icon: Icons.event_note_outlined,
         title: 'Mes rendez-vous',
         subtitle: 'Consulter ou annuler mes rendez-vous',
         onTap: () => context.push(AppRoutes.myAppointments),
       ),
-      const SizedBox(height: 28),
-      _sectionTitle('Comment ça marche'),
-      const IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: StepTile(
-                icon: Icons.search,
-                title: 'Trouvez',
-                subtitle: 'le bon médecin',
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: StepTile(
-                icon: Icons.event_available_outlined,
-                title: 'Réservez',
-                subtitle: 'un créneau libre',
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: StepTile(
-                icon: Icons.timelapse,
-                title: 'Suivez',
-                subtitle: 'votre file en direct',
-              ),
-            ),
-          ],
+      if (hasAppointmentToday) ...[
+        const SizedBox(height: 16),
+        HomeActionCard(
+          icon: Icons.timelapse,
+          title: 'Suivre ma file',
+          subtitle: 'Position et attente estimée',
+          color: AppColors.accent,
+          background: AppColors.accentSoft,
+          onTap: () => context.push(AppRoutes.queue),
         ),
-      ),
+      ],
     ];
   }
 
-  List<Widget> _buildDoctorSections() {
-    return [
-      _sectionTitle('Espace médecin'),
-      HomeActionCard(
-        icon: Icons.badge_outlined,
-        title: 'Mon profil professionnel',
-        subtitle: 'Spécialité, adresse, durée de consultation',
-        onTap: () => context.push(AppRoutes.doctorProfile),
-      ),
-      const SizedBox(height: 12),
-      HomeActionCard(
-        icon: Icons.schedule,
-        title: 'Mes horaires',
-        subtitle: 'Définissez vos plages de consultation',
-        onTap: () => context.push(AppRoutes.doctorSchedule),
-      ),
-      const SizedBox(height: 12),
-      HomeActionCard(
-        icon: Icons.calendar_month_outlined,
-        title: 'Mon agenda',
-        subtitle: 'Rendez-vous du jour et statuts',
-        onTap: () => context.push(AppRoutes.doctorAgenda),
-      ),
-      const SizedBox(height: 12),
-      HomeActionCard(
-        icon: Icons.groups_outlined,
-        title: "Ma file d'attente",
-        subtitle: 'Appeler, démarrer et terminer les consultations',
-        onTap: () => context.push(AppRoutes.doctorQueue),
-      ),
-    ];
-  }
+  Widget _buildTicket(Appointment next) {
+    final d = next.date;
+    final dateText =
+        '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
 
-  // ---------- Morceaux de dessin ----------
-
-  Widget _sectionTitle(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHero(String name, String role) {
-    final greeting = DateTime.now().hour >= 18 ? 'Bonsoir' : 'Bonjour';
-    final isDoctor = role == 'doctor';
-    final tagline = isDoctor
-        ? 'Gérez votre agenda et votre file de patients.'
-        : 'Réservez, suivez votre file, évitez l\'attente.';
-    const labels = {
-      'patient': 'Patient',
-      'doctor': 'Médecin',
-      'admin': 'Administrateur',
-    };
-
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.tealDark, AppColors.tealLight],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.teal.withAlpha(70),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppCard.shadow,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            Positioned(right: -30, top: -30, child: _circle(150, 28)),
-            Positioned(right: 50, bottom: -60, child: _circle(120, 20)),
-            Positioned(
-              right: 22,
-              top: 22,
-              child: Icon(
-                Icons.health_and_safety_outlined,
-                size: 56,
-                color: Colors.white.withAlpha(90),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 90, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    greeting,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: Colors.white.withAlpha(220),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withAlpha(45),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      labels[role] ?? role,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        child: ColoredBox(
+          color: Colors.white,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                child: Row(
+                  children: [
+                    const AvatarCircle(icon: Icons.person, size: 54),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            next.doctor.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            next.doctor.specialty,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    tagline,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withAlpha(220),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _circle(double size, int alpha) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withAlpha(alpha),
-      ),
-    );
-  }
-
-  Widget _buildNextAppointmentCard(AppointmentProvider appointments) {
-    final next =
-        appointments.upcoming.isEmpty ? null : appointments.upcoming.first;
-
-    final title = next == null
-        ? 'Aucun rendez-vous à venir'
-        : next.doctor.name;
-    final subtitle = next == null
-        ? 'Réservez en quelques secondes avec un médecin.'
-        : '${next.date.day}/${next.date.month}/${next.date.year} '
-            'à ${hhmm(next.startTime)} · ${next.doctor.specialty}';
-
-    return GestureDetector(
-      onTap: next == null ? null : () => context.push(AppRoutes.myAppointments),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.mint,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(
-                Icons.event_available_outlined,
-                color: AppColors.teal,
-                size: 26,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(UserProvider provider) {
-    final name = provider.user?.name ?? '';
-    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
-
-    return AppBar(
-      centerTitle: false,
-      titleSpacing: 20,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.tealDark, AppColors.tealLight],
-              ),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.health_and_safety,
-                color: Colors.white, size: 20),
-          ),
-          const SizedBox(width: 10),
-          const Text(
-            'SmartMed',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              color: AppColors.tealDark,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        PopupMenuButton<String>(
-          tooltip: 'Mon compte',
-          offset: const Offset(0, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          onSelected: (value) {
-            if (value == 'profile') context.push(AppRoutes.profile);
-            if (value == 'logout') _logout();
-          },
-          itemBuilder: (_) => const <PopupMenuEntry<String>>[
-            PopupMenuItem(
-              value: 'profile',
-              child: Row(
-                children: [
-                  Icon(Icons.person_outline, size: 20),
-                  SizedBox(width: 12),
-                  Text('Mon profil'),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'logout',
-              child: Row(
-                children: [
-                  Icon(Icons.logout, size: 20),
-                  SizedBox(width: 12),
-                  Text('Se déconnecter'),
-                ],
-              ),
-            ),
-          ],
-          child: Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.teal,
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                  ],
                 ),
               ),
+              _buildTicketDivider(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ticketInfo(
+                            Icons.event_outlined,
+                            'Date',
+                            dateText,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ticketInfo(
+                            Icons.schedule,
+                            'Heure',
+                            hhmm(next.startTime),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => context.push(AppRoutes.myAppointments),
+                      child: const Text('Voir mes rendez-vous'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Ligne pointillée avec deux encoches, façon ticket.
+  Widget _buildTicketDivider() {
+    return SizedBox(
+      height: 22,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Positioned.fill(
+            left: 22,
+            right: 22,
+            child: Center(
+              child: SizedBox(
+                height: 2,
+                width: double.infinity,
+                child: CustomPaint(painter: _DashedLinePainter()),
+              ),
             ),
+          ),
+          Positioned(left: -11, top: 0, child: _notch()),
+          Positioned(right: -11, top: 0, child: _notch()),
+        ],
+      ),
+    );
+  }
+
+  Widget _notch() {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
+  Widget _ticketInfo(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        AvatarCircle(icon: icon, size: 38),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<UserProvider>();
-
-    return Scaffold(
-      appBar: _buildAppBar(provider),
-      body: _buildContent(provider),
+  Widget _buildNoAppointment() {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              AvatarCircle(icon: Icons.event_available_outlined, size: 54),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Aucun rendez-vous à venir',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Réservez en quelques secondes avec un médecin.',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => context.push(AppRoutes.doctors),
+            child: const Text('Prendre rendez-vous'),
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _buildSpecialtyTile(String specialty, (Color, Color) colors) {
+    final (background, foreground) = colors;
+
+    return SizedBox(
+      width: 96,
+      child: AppCard(
+        padding: const EdgeInsets.all(10),
+        onTap: () => _openSpecialty(specialty),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(_specialtyIcon(specialty), color: foreground),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              specialty,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  IconData _specialtyIcon(String specialty) {
+    final s = specialty.toLowerCase();
+    if (s.contains('cardio')) return Icons.favorite_outline;
+    if (s.contains('dermato')) return Icons.face_retouching_natural;
+    if (s.contains('pédiat') || s.contains('pediat')) return Icons.child_care;
+    if (s.contains('dent')) return Icons.mood;
+    if (s.contains('ophtal')) return Icons.visibility_outlined;
+    if (s.contains('gynéco') || s.contains('gyneco')) {
+      return Icons.pregnant_woman;
+    }
+    if (s.contains('neuro')) return Icons.psychology_outlined;
+    if (s.contains('généra') || s.contains('genera')) {
+      return Icons.local_hospital_outlined;
+    }
+    return Icons.medical_services_outlined;
+  }
+
+  // ---------- Médecin ----------
+
+  List<Widget> _buildDoctorSections() {
+    return [
+      const SectionTitle('Espace médecin'),
+      _tileRow(
+        _doctorTile(
+          Icons.calendar_month_outlined,
+          'Agenda',
+          'Rendez-vous du jour',
+          AppColors.primarySoft,
+          AppColors.primary,
+          AppRoutes.doctorAgenda,
+        ),
+        _doctorTile(
+          Icons.groups_outlined,
+          "File d'attente",
+          'Appeler les patients',
+          AppColors.accentSoft,
+          AppColors.accent,
+          AppRoutes.doctorQueue,
+        ),
+      ),
+      const SizedBox(height: 16),
+      _tileRow(
+        _doctorTile(
+          Icons.badge_outlined,
+          'Profil pro',
+          'Spécialité, cabinet',
+          AppColors.amberSoft,
+          AppColors.amber,
+          AppRoutes.doctorProfile,
+        ),
+        _doctorTile(
+          Icons.schedule,
+          'Horaires',
+          'Plages de consultation',
+          AppColors.coralSoft,
+          AppColors.coral,
+          AppRoutes.doctorSchedule,
+        ),
+      ),
+    ];
+  }
+
+  Widget _tileRow(Widget left, Widget right) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: left),
+          const SizedBox(width: 16),
+          Expanded(child: right),
+        ],
+      ),
+    );
+  }
+
+  Widget _doctorTile(
+    IconData icon,
+    String title,
+    String subtitle,
+    Color background,
+    Color foreground,
+    String route,
+  ) {
+    return AppCard(
+      onTap: () => context.push(route),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AvatarCircle(icon: icon, color: foreground, background: background),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashedLinePainter extends CustomPainter {
+  const _DashedLinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    const dash = 6.0;
+    const gap = 5.0;
+    final y = size.height / 2;
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      final end = (x + dash).clamp(0.0, size.width);
+      canvas.drawLine(Offset(x, y), Offset(end, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

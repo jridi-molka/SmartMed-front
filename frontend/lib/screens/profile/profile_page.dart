@@ -4,7 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/user_provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../widgets/app_card.dart';
 import '../../widgets/app_text_field.dart';
+import '../../widgets/button_loader.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -34,9 +39,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _loadProfile() async {
@@ -55,9 +59,9 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final newPassword = _passwordController.text;
       await context.read<UserProvider>().updateProfile(
-            name: _nameController.text.trim(),
-            password: newPassword.isEmpty ? null : newPassword,
-          );
+        name: _nameController.text.trim(),
+        password: newPassword.isEmpty ? null : newPassword,
+      );
       if (!mounted) return;
       _passwordController.clear();
       _showMessage('Profil mis à jour');
@@ -72,6 +76,12 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  static const _roleLabels = {
+    'patient': 'Patient',
+    'doctor': 'Médecin',
+    'admin': 'Administrateur',
+  };
+
   Widget _buildForm() {
     return Form(
       key: _formKey,
@@ -79,11 +89,6 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Modifier mes informations',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 16),
           AppTextField(
             controller: _nameController,
             label: 'Nom complet',
@@ -110,16 +115,87 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _isSaving ? null : _onSavePressed,
-            child: _isSaving
-                ? const SizedBox(
-                    height: 22,
-                    width: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
+            child: _isSaving ? const ButtonLoader() : const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHero(UserProvider provider) {
+    final user = provider.user;
+    if (user == null) {
+      return const HeroHeader(
+        title: 'Mon profil',
+        subtitle: 'Vos informations personnelles',
+        illustration: HeroIcon(icon: Icons.person),
+      );
+    }
+
+    final initial = user.name.isNotEmpty ? user.name[0].toUpperCase() : '?';
+    return HeroHeader(
+      content: Row(
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              initial,
+              style: const TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  user.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.heroSubtitle),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(45),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _roleLabels[user.role] ?? user.role,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
-                  )
-                : const Text('Enregistrer'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -127,53 +203,46 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildContent(UserProvider provider) {
-    if (provider.isLoading) return const CircularProgressIndicator();
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
     final error = provider.error;
-    if (error != null) return Text(error);
+    if (error != null) {
+      return StateMessage.error(error, onRetry: provider.loadUser);
+    }
 
     final user = provider.user;
     if (user == null) return const SizedBox.shrink();
 
-    final initial = user.name.isNotEmpty ? user.name[0].toUpperCase() : '?';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ContentList(
       children: [
-        Center(
-          child: CircleAvatar(
-            radius: 40,
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            child: Text(
-              initial,
-              style: const TextStyle(fontSize: 32, color: Colors.white),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Card(
+        const SectionTitle('Mes informations'),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: const Text('Nom'),
-                subtitle: Text(user.name),
+              InfoRow(
+                icon: Icons.person_outline,
+                label: 'Nom',
+                value: user.name,
               ),
-              ListTile(
-                leading: const Icon(Icons.email_outlined),
-                title: const Text('Email'),
-                subtitle: Text(user.email),
+              InfoRow(
+                icon: Icons.email_outlined,
+                label: 'Email',
+                value: user.email,
               ),
-              ListTile(
-                leading: const Icon(Icons.badge_outlined),
-                title: const Text('Rôle'),
-                subtitle: Text(user.role),
+              InfoRow(
+                icon: Icons.badge_outlined,
+                label: 'Rôle',
+                value: _roleLabels[user.role] ?? user.role,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 32),
-        _buildForm(),
+        const SizedBox(height: 24),
+        const SectionTitle('Modifier mes informations'),
+        AppCard(padding: const EdgeInsets.all(20), child: _buildForm()),
       ],
     );
   }
@@ -183,15 +252,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final provider = context.watch<UserProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon profil')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: _buildContent(provider),
-          ),
-        ),
+      body: Column(
+        children: [
+          _buildHero(provider),
+          Expanded(child: _buildContent(provider)),
+        ],
       ),
     );
   }
