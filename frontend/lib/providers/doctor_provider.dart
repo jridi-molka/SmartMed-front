@@ -31,7 +31,7 @@ class DoctorProvider extends ChangeNotifier {
   String? get specialty => _specialty;
   String? get city => _city;
   String get sort => _sort;
-  bool get hasFilters => _specialty != null || _city != null || _sort != 'name';
+  bool get hasFilters =>  _name.isNotEmpty || _specialty != null || _city != null || _sort != 'name';
   bool get hasMore => _items.length < _total;
 
   Future<void> loadSpecialties() async {
@@ -64,6 +64,7 @@ class DoctorProvider extends ChangeNotifier {
     _specialty = null;
     _city = null;
     _sort = 'name';
+    _name = '';
     return search();
   }
 
