@@ -266,6 +266,15 @@ class _HomePageState extends State<HomePage> {
         subtitle: 'Consulter ou annuler mes rendez-vous',
         onTap: () => context.push(AppRoutes.myAppointments),
       ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.map_outlined,
+        title: 'Médecins à proximité',
+        subtitle: 'Voir les médecins autour de moi sur la carte',
+        color: AppColors.amber,
+        background: AppColors.amberSoft,
+        onTap: () => context.push(AppRoutes.nearbyMap),
+      ),
       if (hasAppointmentToday) ...[
         const SizedBox(height: 16),
         HomeActionCard(

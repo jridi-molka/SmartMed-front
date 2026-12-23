@@ -7,6 +7,9 @@ class Doctor {
   final String? address;
   final String? city;
   final int consultationDurationMin;
+  final double? latitude;
+  final double? longitude;
+  final double? distanceKm;
 
   const Doctor({
     required this.id,
@@ -17,6 +20,9 @@ class Doctor {
     this.address,
     this.city,
     required this.consultationDurationMin,
+    this.latitude,
+    this.longitude,
+    this.distanceKm,
   });
 
   factory Doctor.fromJson(Map<String, dynamic> json) => Doctor(
@@ -28,6 +34,9 @@ class Doctor {
         address: json['address'] as String?,
         city: json['city'] as String?,
         consultationDurationMin: json['consultation_duration_min'] as int,
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        distanceKm: (json['distance_km'] as num?)?.toDouble(),
       );
 }
 
