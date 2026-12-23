@@ -7,6 +7,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/button_loader.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
+import '../../core/utils/validators.dart';
 
 class DoctorProfilePage extends StatefulWidget {
   const DoctorProfilePage({super.key});
@@ -168,12 +169,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                         hintText: 'Ex : Cardiologue',
                         prefixIcon: Icon(Icons.medical_services_outlined),
                       ),
-                      validator: (v) {
-                        final s = (v ?? '').trim();
-                        if (s.length < 2) return 'Au moins 2 caractères';
-                        if (s.length > 100) return '100 caractères maximum';
-                        return null;
-                      },
+                    validator: Validators.specialty,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -199,12 +195,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                         labelText: "Durée d'une consultation (minutes) *",
                         prefixIcon: Icon(Icons.timer_outlined),
                       ),
-                      validator: (v) {
-                        final n = int.tryParse((v ?? '').trim());
-                        if (n == null) return 'Entre un nombre';
-                        if (n < 5 || n > 120) return 'Entre 5 et 120 minutes';
-                        return null;
-                      },
+                      validator: Validators.durationMin,
                     ),
                   ],
                 ),
