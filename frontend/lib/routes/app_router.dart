@@ -16,6 +16,7 @@ import 'app_routes.dart';
 import '../screens/doctors/doctor_agenda_page.dart';
 import '../screens/queue/queue_page.dart';
 import '../screens/doctors/doctor_queue_page.dart';
+import '../screens/patient/nearby_map_page.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -51,6 +52,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.profile,
       builder: (context, state) => const ProfilePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.nearbyMap, 
+      builder: (_, __) => const NearbyMapPage()
     ),
     GoRoute(
       path: AppRoutes.doctors,
