@@ -55,7 +55,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.nearbyMap, 
-      builder: (_, __) => const NearbyMapPage()
+      builder: (_, _) => const NearbyMapPage()
     ),
     GoRoute(
       path: AppRoutes.doctors,
