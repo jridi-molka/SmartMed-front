@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/doctor.dart';
+import '../../models/review.dart'; // Sprint 4
 import '../../models/schedule_slot.dart';
 import '../../routes/app_routes.dart';
 import '../../services/doctor_service.dart';
+import '../../services/review_service.dart'; // Sprint 4
 import '../../widgets/app_card.dart';
 import '../../widgets/hero_header.dart';
+import '../../widgets/star_rating.dart'; // Sprint 4
 import '../../widgets/state_message.dart';
 
 const _jours = [
@@ -31,21 +34,26 @@ class DoctorDetailPage extends StatefulWidget {
 
 class _DoctorDetailPageState extends State<DoctorDetailPage> {
   final DoctorService _service = DoctorService();
+  final ReviewService _reviewService = ReviewService(); // Sprint 4
   late Future<Doctor> _future;
   late Future<List<ScheduleSlot>> _scheduleFuture;
+  late Future<List<Review>> _reviewsFuture; // Sprint 4
 
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  /// Lance les trois chargements : la fiche, les horaires et les avis.
+  void _load() {
     _future = _service.getDoctor(widget.doctorId);
     _scheduleFuture = _service.getDoctorSchedule(widget.doctorId);
+    _reviewsFuture = _reviewService.forDoctor(widget.doctorId); // Sprint 4
   }
 
   void _retry() {
-    setState(() {
-      _future = _service.getDoctor(widget.doctorId);
-      _scheduleFuture = _service.getDoctorSchedule(widget.doctorId);
-    });
+    setState(_load);
   }
 
   @override
@@ -152,6 +160,23 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
                     ],
                   ),
                 ],
+                // Sprint 4 : la note dans l'en-tête
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.star_rounded, size: 18, color: AppColors.amber),
+                    const SizedBox(width: 4),
+                    Text(
+                      d.avgRating == null
+                          ? 'Pas encore d\'avis'
+                          : '${d.avgRating!.toStringAsFixed(1)} · ${d.reviewsCount} avis',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -205,6 +230,12 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
         const SizedBox(height: 24),
         const SectionTitle('Horaires'),
         AppCard(child: _buildSchedule()),
+        // Sprint 4 : les avis
+        const SizedBox(height: 24),
+        const SectionTitle('Avis des patients'),
+        _buildRatingSummary(d),
+        const SizedBox(height: 12),
+        _buildReviews(),
       ],
     );
   }
@@ -297,6 +328,115 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
           ],
         );
       },
+    );
+  }
+
+  // ---------- Sprint 4 : avis ----------
+
+  /// Grand chiffre de la note + étoiles + nombre d'avis.
+  Widget _buildRatingSummary(Doctor d) {
+    final avg = d.avgRating;
+
+    return AppCard(
+      child: Row(
+        children: [
+          Text(
+            avg == null ? '–' : avg.toStringAsFixed(1),
+            style: const TextStyle(
+              fontSize: 36,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StarRating(value: (avg ?? 0).round(), size: 22),
+                const SizedBox(height: 4),
+                Text(
+                  avg == null
+                      ? 'Ce médecin n\'a pas encore été noté.'
+                      : '${d.reviewsCount} avis de patients',
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Les derniers avis, chargés comme les horaires.
+  Widget _buildReviews() {
+    return FutureBuilder<List<Review>>(
+      future: _reviewsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return const Text(
+            'Avis indisponibles pour le moment.',
+            style: TextStyle(color: AppColors.muted),
+          );
+        }
+        final reviews = snapshot.data!;
+        if (reviews.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          children: [
+            for (var i = 0; i < reviews.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              _buildReviewCard(reviews[i]),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildReviewCard(Review r) {
+    final d = r.createdAt;
+    final date =
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                r.patientName,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                date,
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              const Spacer(),
+              StarRating(value: r.rating, size: 16),
+            ],
+          ),
+          if (r.comment != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              r.comment!,
+              style: const TextStyle(height: 1.4, color: AppColors.ink),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

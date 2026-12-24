@@ -134,9 +134,18 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                     ),
                   ),
               ]),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Container(
+                  margin: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  color: Colors.white.withAlpha(200),
+                  child: const Text(
+                    '© OpenStreetMap contributors',
+                    style: TextStyle(fontSize: 10, color: Colors.black87),
+                  ),
+                ),
+              ),
             ],
           ),
 
@@ -269,10 +278,26 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                           Text(d.specialty, style: TextStyle(color: Colors.grey.shade700)),
                           const SizedBox(height: 6),
                           Row(children: [
+                            // Sprint 4 : la note
+                            const Icon(Icons.star_rounded, size: 16, color: AppColors.amber),
+                            const SizedBox(width: 4),
+                            Text(
+                              d.avgRating == null
+                                ? 'Nouveau'
+                                : '${d.avgRating!.toStringAsFixed(1)} (${d.reviewsCount})',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(width: 12),
+                            // La distance et la ville, comme avant
                             Icon(Icons.place, size: 16, color: primary),
                             const SizedBox(width: 4),
-                            Text('${d.distanceKm?.toStringAsFixed(1)} km · ${d.city ?? ''}'),
-                          ]),
+                            Flexible(
+                              child: Text(
+                                '${d.distanceKm?.toStringAsFixed(1)} km · ${d.city ?? ''}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+        ]),
                         ],
                       ),
                     ),
@@ -347,7 +372,7 @@ class _InfoCard extends StatelessWidget {
               Icon(icon),
               const SizedBox(width: 12),
               Expanded(child: Text(text)),
-              if (action != null) action!,
+              ?action,
             ]),
           ),
         ),
