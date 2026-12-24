@@ -30,4 +30,7 @@ class ApiConstants {
   static String queueStart(int id) => '/queue/$id/start';
   static String queueFinish(int id) => '/queue/$id/finish';
   static const doctorsNearby = '/doctors/nearby';
+  static String appointmentReview(int id) => '/appointments/$id/review';
+  static String doctorReviews(int id) => '/doctors/$id/reviews';
+  static const myReviews = '/reviews/me';
 }

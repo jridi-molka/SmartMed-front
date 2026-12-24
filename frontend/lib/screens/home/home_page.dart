@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-
+import '../../services/location_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
@@ -94,6 +94,9 @@ class _HomePageState extends State<HomePage> {
     context.go(AppRoutes.login);
     final queueProvider = context.read<QueueProvider>();
     queueProvider.clear();
+    userProvider.clear();
+    appointmentProvider.clear();
+    LocationService.clearCache();   // Sprint 4
   }
 
   void _openSpecialty(String specialty) {
