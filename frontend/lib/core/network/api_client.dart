@@ -31,7 +31,14 @@ class ApiClient {
       body: body != null ? jsonEncode(body) : null,
     );
   }
-
+  Future<http.Response> patch(String path,
+      {Map<String, dynamic>? body, bool auth = false}) async {
+    return http.patch(
+      Uri.parse('${ApiConstants.baseUrl}$path'),
+      headers: await _headers(auth),
+      body: body != null ? jsonEncode(body) : null,
+    );
+  }
   Future<Map<String, String>> _headers(bool auth) async {
     final headers = {'Content-Type': 'application/json'};
     if (auth) {
