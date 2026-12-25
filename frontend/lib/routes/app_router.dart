@@ -20,7 +20,7 @@ import '../screens/admin/admin_doctors_page.dart';
 import '../screens/admin/admin_users_page.dart';
 import '../screens/patient/nearby_map_page.dart';
 import '../screens/patient/recommendations_page.dart';
-
+import '../screens/doctors/cabinet_location_page.dart';
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   redirect: (context, state) async {
@@ -113,6 +113,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.recommendations, 
       builder: (_, _) => const RecommendationsPage()),
+    GoRoute(
+      path: AppRoutes.cabinetLocation,
+      builder: (_, _) => const CabinetLocationPage(),
+    ),
     
   ],
 );
