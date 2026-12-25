@@ -41,6 +41,7 @@ class ApiConstants {
   static String doctorReviews(int id) => '/doctors/$id/reviews';
   static const myReviews = '/reviews/me';
   static const recommendations = '/recommendations';
+  static const doctorMyLocation = '/doctors/me/location';
 }
   
 

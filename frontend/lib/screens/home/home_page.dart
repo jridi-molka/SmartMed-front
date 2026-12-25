@@ -80,23 +80,23 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _logout() async {
+    Future<void> _logout() async {
+    // On récupère tout avant d'attendre le serveur
     final userProvider = context.read<UserProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final queueProvider = context.read<QueueProvider>();
     try {
       await _authService.logout();
     } catch (_) {
       // Le service supprime déjà le token local dans tous les cas.
     }
+    // On efface toutes les données de l'utilisateur
     userProvider.clear();
     appointmentProvider.clear();
+    queueProvider.clear();
+    LocationService.clearCache();
     if (!mounted) return;
     context.go(AppRoutes.login);
-    final queueProvider = context.read<QueueProvider>();
-    queueProvider.clear();
-    userProvider.clear();
-    appointmentProvider.clear();
-    LocationService.clearCache();   // Sprint 4
   }
 
   void _openSpecialty(String specialty) {
@@ -585,6 +585,7 @@ class _HomePageState extends State<HomePage> {
   List<Widget> _buildDoctorSections() {
     return [
       const SectionTitle('Espace médecin'),
+      // Ligne 1 : Agenda + File d'attente
       _tileRow(
         _doctorTile(
           Icons.calendar_month_outlined,
@@ -604,6 +605,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       const SizedBox(height: 16),
+      // Ligne 2 : Profil pro + Horaires
       _tileRow(
         _doctorTile(
           Icons.badge_outlined,
@@ -621,6 +623,14 @@ class _HomePageState extends State<HomePage> {
           AppColors.coral,
           AppRoutes.doctorSchedule,
         ),
+      ),
+      const SizedBox(height: 16),
+      // En dessous, sur toute la largeur : Position du cabinet
+      HomeActionCard(
+        icon: Icons.location_on_outlined,
+        title: 'Position du cabinet',
+        subtitle: 'Placer mon cabinet sur la carte',
+        onTap: () => context.push(AppRoutes.cabinetLocation),
       ),
     ];
   }
