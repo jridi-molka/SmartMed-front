@@ -231,7 +231,10 @@ class _HomePageState extends State<HomePage> {
     final appointments = context.watch<AppointmentProvider>();
     final specialties = context.watch<DoctorProvider>().specialties;
     final now = DateTime.now();
-    final hasAppointmentToday = appointments.upcoming.any(
+    final hasAppointmentToday = [
+      ...appointments.upcoming,
+      ...appointments.past,
+    ].any(
       (a) =>
           a.status == 'booked' &&
           a.date.year == now.year &&

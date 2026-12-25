@@ -17,6 +17,7 @@ class DoctorService {
     String? specialty,
     String? city,
     String? name,
+    double? minRating, // Sprint 4
     String sort = 'name',
     int skip = 0,
     int limit = 20,
@@ -26,6 +27,7 @@ class DoctorService {
     if (specialty != null && specialty.isNotEmpty) params['specialty'] = specialty;
     if (city != null && city.isNotEmpty) params['city'] = city;
     if (name != null && name.isNotEmpty) params['name'] = name;
+    if (minRating != null) params['min_rating'] = '$minRating'; // Sprint 4
 
     // Uri(...) ajoute "?specialty=...&city=..." et encode les accents et espaces.
     final path =

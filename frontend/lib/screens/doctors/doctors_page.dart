@@ -68,6 +68,9 @@ class _DoctorsPageState extends State<DoctorsPage> {
   // Les villes du seed. Il n'existe pas de route "liste des villes" : on les écrit ici.
   static const _cities = ['Tunis', 'Sfax', 'Sousse'];
 
+  // Sprint 4 : (note minimale, texte du bouton)
+  static const _ratings = [(3.0, '3+'), (4.0, '4+'), (4.5, '4,5+')];
+
   void _openFilters() {
     showModalBottomSheet<void>(
       context: context,
@@ -115,6 +118,27 @@ class _DoctorsPageState extends State<DoctorsPage> {
                         ),
                     ],
                   ),
+                  // Sprint 4 : note minimale
+                  const SizedBox(height: 20),
+                  Text('Note minimale', style: titleStyle),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Toutes'),
+                        selected: p.minRating == null,
+                        onSelected: (_) => p.setMinRating(null),
+                      ),
+                      for (final (value, label) in _ratings)
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: p.minRating == value,
+                          onSelected: (_) => p.setMinRating(value),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 20),
                   Text('Trier par', style: titleStyle),
                   const SizedBox(height: 8),
@@ -131,6 +155,12 @@ class _DoctorsPageState extends State<DoctorsPage> {
                         label: const Text('Nom Z → A'),
                         selected: p.sort == '-name',
                         onSelected: (_) => p.setSort('-name'),
+                      ),
+                      // Sprint 4 : les mieux notés d'abord
+                      ChoiceChip(
+                        label: const Text('Mieux notés'),
+                        selected: p.sort == 'rating',
+                        onSelected: (_) => p.setSort('rating'),
                       ),
                     ],
                   ),
@@ -238,8 +268,9 @@ class _DoctorsPageState extends State<DoctorsPage> {
             onPressed: _openFilters,
             padding: const EdgeInsets.all(14),
             icon: Badge(
-              // Petit point quand un filtre de ville ou de tri est actif.
-              isLabelVisible: p.city != null || p.sort != 'name',
+              // Petit point quand un filtre de ville, de note ou de tri est actif.
+              isLabelVisible:
+                  p.city != null || p.minRating != null || p.sort != 'name',
               child: const Icon(Icons.tune, color: AppColors.primary),
             ),
           ),
