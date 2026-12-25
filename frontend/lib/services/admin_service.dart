@@ -70,5 +70,39 @@ class AdminService {
           decodeJson(response) as Map<String, dynamic>);
     }
     throw ApiException(errorMessage(response), statusCode: response.statusCode);
+  
+  }
+    Future<AdminReviewPage> getReviews({
+    bool? hidden,
+    int skip = 0,
+    int limit = 50,
+  }) async {
+    final params = <String, String>{'skip': '$skip', 'limit': '$limit'};
+    if (hidden != null) params['hidden'] = '$hidden';
+
+    final path = Uri(path: ApiConstants.adminReviews, queryParameters: params)
+        .toString();
+    final response = await _client.get(path, auth: true);
+    if (response.statusCode == 200) {
+      return AdminReviewPage.fromJson(
+          decodeJson(response) as Map<String, dynamic>);
+    }
+    throw ApiException(errorMessage(response), statusCode: response.statusCode);
+  }
+
+  Future<AdminReview> setReviewHidden(
+    int id,
+    bool hidden, {
+    String? reason,
+  }) async {
+    final response = await _client.patch(
+      ApiConstants.adminReview(id),
+      body: {'hidden': hidden, 'reason': ?reason},
+      auth: true,
+    );
+    if (response.statusCode == 200) {
+      return AdminReview.fromJson(decodeJson(response) as Map<String, dynamic>);
+    }
+    throw ApiException(errorMessage(response), statusCode: response.statusCode);
   }
 }

@@ -18,6 +18,7 @@ import '../screens/queue/queue_page.dart';
 import '../screens/doctors/doctor_queue_page.dart';
 import '../screens/admin/admin_doctors_page.dart';
 import '../screens/admin/admin_users_page.dart';
+import '../screens/admin/admin_reviews_page.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -88,6 +89,10 @@ final GoRouter appRouter = GoRouter(
         path: AppRoutes.adminDoctors,
         builder: (context, state) => const AdminDoctorsPage(),
       ),
+    GoRoute(
+      path: AppRoutes.adminReviews,
+      builder: (_, _) => const AdminReviewsPage(),
+    ),
     GoRoute(
       path: AppRoutes.myAppointments,
       builder: (context, state) => const MyAppointmentsPage(),

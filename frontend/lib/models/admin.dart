@@ -80,3 +80,60 @@ class AdminDoctorPage {
         total: json['total'] as int,
       );
 }
+
+class AdminReview {
+  final int id;
+  final int doctorId;
+  final String patientName;
+  final int rating;
+  final String? comment;
+  final String? sentiment;
+  final List<String> themes;
+  final bool hidden;
+  final String? hiddenReason;
+  final bool contradiction; // l'IA contredit la note
+  final DateTime createdAt;
+
+  const AdminReview({
+    required this.id,
+    required this.doctorId,
+    required this.patientName,
+    required this.rating,
+    this.comment,
+    this.sentiment,
+    required this.themes,
+    required this.hidden,
+    this.hiddenReason,
+    required this.contradiction,
+    required this.createdAt,
+  });
+
+  factory AdminReview.fromJson(Map<String, dynamic> json) => AdminReview(
+        id: json['id'] as int,
+        doctorId: json['doctor_id'] as int,
+        patientName: json['patient_name'] as String,
+        rating: json['rating'] as int,
+        comment: json['comment'] as String?,
+        sentiment: json['sentiment'] as String?,
+        themes: (json['themes'] as List? ?? []).map((e) => e as String).toList(),
+        hidden: json['hidden'] as bool,
+        hiddenReason: json['hidden_reason'] as String?,
+        contradiction: json['contradiction'] as bool,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+}
+
+class AdminReviewPage {
+  final List<AdminReview> items;
+  final int total;
+
+  const AdminReviewPage({required this.items, required this.total});
+
+  factory AdminReviewPage.fromJson(Map<String, dynamic> json) =>
+      AdminReviewPage(
+        items: (json['items'] as List)
+            .map((e) => AdminReview.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        total: json['total'] as int,
+      );
+}
