@@ -36,10 +36,10 @@ class ApiConstants {
   static const String adminDoctors = '/admin/doctors';
   static String adminUser(int id) => '/admin/users/$id';
   static String adminDoctor(int id) => '/admin/doctors/$id';
-
-}
   static const doctorsNearby = '/doctors/nearby';
   static String appointmentReview(int id) => '/appointments/$id/review';
   static String doctorReviews(int id) => '/doctors/$id/reviews';
   static const myReviews = '/reviews/me';
 }
+  
+
