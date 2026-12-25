@@ -125,13 +125,30 @@ class DoctorService {
     if (response.statusCode == 200) return _parseSchedule(response.body);
     throw ApiException(_errorMessage(response));
   }
+  
+    /// Médecins proches du patient, triés du plus proche au plus loin.
+  Future<DoctorPage> getNearby({
+    required double lat,
+    required double lon,
+    double radiusKm = 10,
+    String? specialty,
+  }) async {
+    final params = <String, String>{
+      'lat': '$lat',
+      'lon': '$lon',
+      'radius_km': '$radiusKm',
+    };
+    if (specialty != null && specialty.isNotEmpty) params['specialty'] = specialty;
 
+    final path =
+        Uri(path: ApiConstants.doctorsNearby, queryParameters: params).toString();
 
-
-
-
-
-
+    final response = await _client.get(path, auth: true);
+    if (response.statusCode == 200) {
+      return DoctorPage.fromJson(jsonDecode(response.body));
+    }
+    throw ApiException(_errorMessage(response));
+  }
 
 
   // Même logique que dans AuthService.

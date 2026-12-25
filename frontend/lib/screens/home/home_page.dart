@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-
+import '../../services/location_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
@@ -94,6 +94,9 @@ class _HomePageState extends State<HomePage> {
     context.go(AppRoutes.login);
     final queueProvider = context.read<QueueProvider>();
     queueProvider.clear();
+    userProvider.clear();
+    appointmentProvider.clear();
+    LocationService.clearCache();   // Sprint 4
   }
 
   void _openSpecialty(String specialty) {
@@ -266,6 +269,15 @@ class _HomePageState extends State<HomePage> {
         title: 'Mes rendez-vous',
         subtitle: 'Consulter ou annuler mes rendez-vous',
         onTap: () => context.push(AppRoutes.myAppointments),
+      ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.map_outlined,
+        title: 'Médecins à proximité',
+        subtitle: 'Voir les médecins autour de moi sur la carte',
+        color: AppColors.amber,
+        background: AppColors.amberSoft,
+        onTap: () => context.push(AppRoutes.nearbyMap),
       ),
       if (hasAppointmentToday) ...[
         const SizedBox(height: 16),

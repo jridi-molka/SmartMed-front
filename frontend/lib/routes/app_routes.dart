@@ -17,4 +17,5 @@ class AppRoutes {
   static const String doctorQueue = '/doctor-queue';
   static const String adminUsers = '/admin/users';
   static const String adminDoctors = '/admin/doctors';
+  static const nearbyMap = '/doctors/map';
 }

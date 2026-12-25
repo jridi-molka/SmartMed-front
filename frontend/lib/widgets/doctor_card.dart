@@ -14,6 +14,11 @@ class DoctorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasCity = doctor.city != null && doctor.city!.isNotEmpty;
 
+    // Sprint 4 : « 4,5 (18) », ou « Nouveau » s'il n'y a pas encore d'avis
+    final ratingText = doctor.avgRating == null
+        ? 'Nouveau'
+        : '${doctor.avgRating!.toStringAsFixed(1)} (${doctor.reviewsCount})';
+
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(16),
@@ -47,7 +52,13 @@ class DoctorCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
+                    // Sprint 4 : la note, en premier car c'est ce qu'on regarde d'abord
+                    _tag(Icons.star_rounded, ratingText, iconColor: AppColors.amber),
                     if (hasCity) _tag(Icons.location_on_outlined, doctor.city!),
+                    // Sprint 4 : la distance, seulement dans la recherche « à proximité »
+                    if (doctor.distanceKm != null)
+                      _tag(Icons.near_me_outlined,
+                          '${doctor.distanceKm!.toStringAsFixed(1)} km'),
                     _tag(
                       Icons.timer_outlined,
                       '${doctor.consultationDurationMin} min',
@@ -63,7 +74,7 @@ class DoctorCard extends StatelessWidget {
     );
   }
 
-  Widget _tag(IconData icon, String text) {
+  Widget _tag(IconData icon, String text, {Color iconColor = AppColors.primary}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -73,7 +84,7 @@ class DoctorCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.primary),
+          Icon(icon, size: 14, color: iconColor),
           const SizedBox(width: 4),
           Text(
             text,

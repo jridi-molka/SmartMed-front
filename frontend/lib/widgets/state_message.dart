@@ -9,6 +9,8 @@ class StateMessage extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback? onRetry;
+  final String actionLabel;
+  final IconData actionIcon;
 
   const StateMessage({
     super.key,
@@ -16,6 +18,8 @@ class StateMessage extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onRetry,
+    this.actionLabel = 'Réessayer',
+    this.actionIcon = Icons.refresh,
   });
 
   const StateMessage.error(
@@ -23,7 +27,9 @@ class StateMessage extends StatelessWidget {
     super.key,
     this.onRetry,
     this.subtitle = 'Vérifiez votre connexion puis réessayez.',
-  }) : icon = Icons.cloud_off_outlined;
+    }) : icon = Icons.cloud_off_outlined,
+        actionLabel = 'Réessayer',
+        actionIcon = Icons.refresh;
 
   @override
   Widget build(BuildContext context) {
@@ -70,8 +76,8 @@ class StateMessage extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 22),
                   ),
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Réessayer'),
+                  icon: Icon(actionIcon),
+                  label: Text(actionLabel),
                 ),
               ],
             ],

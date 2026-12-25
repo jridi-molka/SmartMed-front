@@ -6,9 +6,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
 import '../../providers/appointment_provider.dart';
+import '../../services/review_service.dart'; // Sprint 4
 import '../../widgets/app_card.dart';
 import '../../widgets/appointment_card.dart';
 import '../../widgets/hero_header.dart';
+import '../../widgets/review_dialog.dart'; // Sprint 4
 import '../../widgets/state_message.dart';
 
 class MyAppointmentsPage extends StatefulWidget {
@@ -21,15 +23,47 @@ class MyAppointmentsPage extends StatefulWidget {
 class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
   bool _isCancelling = false;
 
+  // Sprint 4 : service des avis + mémoire des rendez-vous déjà notés
+  final _reviewService = ReviewService();
+  Set<int> _reviewedIds = {};
+
   @override
   void initState() {
     super.initState();
     context.read<AppointmentProvider>().load();
+    _loadReviewed(); // Sprint 4
   }
 
   void _showMessage(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
+
+  // ---------- Sprint 4 : avis ----------
+
+  /// Demande au serveur les avis du patient et garde les numéros de rendez-vous.
+  Future<void> _loadReviewed() async {
+    try {
+      final mine = await _reviewService.mine();
+      if (!mounted) return;
+      setState(() => _reviewedIds = mine.map((r) => r.appointmentId).toSet());
+    } catch (_) {
+      // Pas grave : au pire le bouton s'affiche et le serveur répondra « déjà noté ».
+    }
+  }
+
+  /// Ouvre la fenêtre « Noter » ; si l'avis est publié, cache le bouton.
+  Future<void> _openReview(Appointment a) async {
+    final published = await showDialog<bool>(
+      context: context,
+      builder: (_) => ReviewDialog(appointment: a),
+    );
+    if (published == true && mounted) {
+      setState(() => _reviewedIds.add(a.id));
+      _showMessage('Merci pour votre avis !');
+    }
+  }
+
+  // ---------- Annulation ----------
 
   String _cancelMessage(ApiException e) {
     if (e.statusCode == 409 && e.message.toLowerCase().contains('too late')) {
@@ -109,6 +143,8 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
       if (mounted) setState(() => _isCancelling = false);
     }
   }
+
+  // ---------- Écran ----------
 
   @override
   Widget build(BuildContext context) {
@@ -197,9 +233,30 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
           final a = items[i];
           final cancellable =
               canCancel && a.status == 'booked' && !_isCancelling;
-          return AppointmentCard(
+
+          // Sprint 4 : onglet Passés + consultation terminée + pas encore notée
+          final canReview = !canCancel &&
+              a.status == 'completed' &&
+              !_reviewedIds.contains(a.id);
+
+          final card = AppointmentCard(
             appointment: a,
             onCancel: cancellable ? () => _confirmCancel(a) : null,
+          );
+          if (!canReview) return card;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              card,
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _openReview(a),
+                icon: const Icon(Icons.star_outline_rounded,
+                    color: AppColors.amber),
+                label: const Text('Noter cette consultation'),
+              ),
+            ],
           );
         },
       ),

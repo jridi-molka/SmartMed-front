@@ -21,6 +21,7 @@ class DoctorsPage extends StatefulWidget {
 
 class _DoctorsPageState extends State<DoctorsPage> {
   final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
   Timer? _debounce;
 
   @override
@@ -38,6 +39,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
   void dispose() {
     _debounce?.cancel(); // on arrête le minuteur si on quitte l'écran
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -46,6 +48,14 @@ class _DoctorsPageState extends State<DoctorsPage> {
     if (pos.pixels >= pos.maxScrollExtent - 200) {
       context.read<DoctorProvider>().loadMore();
     }
+  }
+
+
+    // Vide la barre de recherche ET remet les filtres à zéro.
+  void _resetAll() {
+    _debounce?.cancel();
+    _searchController.clear();
+    context.read<DoctorProvider>().clearFilters();
   }
 
   void _onSearchChanged(String value) {
@@ -131,7 +141,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
                   ),
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: p.hasFilters ? p.clearFilters : null,
+                    onPressed: p.hasFilters ? _resetAll : null,
                     child: const Text('Tout réinitialiser'),
                   ),
                 ],
@@ -207,6 +217,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
       children: [
         Expanded(
           child: TextField(
+            controller: _searchController,
             onChanged: _onSearchChanged,
             decoration: const InputDecoration(
               hintText: 'Rechercher par nom',
@@ -259,11 +270,14 @@ class _DoctorsPageState extends State<DoctorsPage> {
     }
     // État 3 : aucun résultat
     if (p.items.isEmpty) {
-      return const StateMessage(
-        icon: Icons.person_search_outlined,
-        title: 'Aucun médecin trouvé',
-        subtitle: 'Essayez un autre nom ou une autre spécialité.',
-      );
+          return StateMessage(
+      icon: Icons.person_search_outlined,
+      title: 'Aucun médecin trouvé',
+      subtitle: 'Essayez un autre nom ou une autre spécialité.',
+      onRetry: p.hasFilters ? _resetAll : null,
+      actionLabel: 'Réinitialiser les filtres',
+      actionIcon: Icons.filter_alt_off,
+    );
     }
     // État 4 : la liste
     return MaxWidth(
