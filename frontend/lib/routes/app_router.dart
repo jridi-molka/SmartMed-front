@@ -19,6 +19,7 @@ import '../screens/doctors/doctor_queue_page.dart';
 import '../screens/admin/admin_doctors_page.dart';
 import '../screens/admin/admin_users_page.dart';
 import '../screens/patient/nearby_map_page.dart';
+import '../screens/patient/recommendations_page.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -109,6 +110,9 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.doctorQueue,
       builder: (context, state) => DoctorQueuePage(),
     ),
+    GoRoute(
+      path: AppRoutes.recommendations, 
+      builder: (_, _) => const RecommendationsPage()),
     
   ],
 );

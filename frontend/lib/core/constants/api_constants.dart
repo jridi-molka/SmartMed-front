@@ -40,6 +40,7 @@ class ApiConstants {
   static String appointmentReview(int id) => '/appointments/$id/review';
   static String doctorReviews(int id) => '/doctors/$id/reviews';
   static const myReviews = '/reviews/me';
+  static const recommendations = '/recommendations';
 }
   
 
