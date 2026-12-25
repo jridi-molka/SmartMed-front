@@ -138,6 +138,7 @@ class _HomePageState extends State<HomePage> {
       children: [
         if (user.role == 'patient') ..._buildPatientSections(),
         if (user.role == 'doctor') ..._buildDoctorSections(),
+        if (user.role == 'admin') ..._buildAdminSections(),
       ],
     );
   }
@@ -541,6 +542,30 @@ class _HomePageState extends State<HomePage> {
       return Icons.local_hospital_outlined;
     }
     return Icons.medical_services_outlined;
+  }
+
+  List<Widget> _buildAdminSections() {
+    return [
+      const SectionTitle('Administration'),
+      _tileRow(
+        _doctorTile(
+          Icons.people_outline,
+          'Utilisateurs',
+          'Comptes et accès',
+          AppColors.primarySoft,
+          AppColors.primary,
+          AppRoutes.adminUsers,
+        ),
+        _doctorTile(
+          Icons.verified_outlined,
+          'Médecins',
+          'Validation des profils',
+          AppColors.accentSoft,
+          AppColors.accent,
+          AppRoutes.adminDoctors,
+        ),
+      ),
+    ];
   }
 
   // ---------- Médecin ----------
