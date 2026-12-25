@@ -279,6 +279,15 @@ class _HomePageState extends State<HomePage> {
         background: AppColors.amberSoft,
         onTap: () => context.push(AppRoutes.nearbyMap),
       ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.auto_awesome,
+        title: 'Recommandés pour vous',
+        subtitle: 'Les meilleurs médecins selon vos critères',
+        color: AppColors.coral,
+        background: AppColors.coralSoft,
+        onTap: () => context.push(AppRoutes.recommendations),
+      ),
       if (hasAppointmentToday) ...[
         const SizedBox(height: 16),
         HomeActionCard(

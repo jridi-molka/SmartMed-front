@@ -6,7 +6,6 @@ import '../core/network/api_exception.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/review.dart';
-// + l'import de ton ApiException (le même que dans DoctorService)
 
 class ReviewService {
   final ApiClient _api = ApiClient();
