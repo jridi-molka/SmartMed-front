@@ -75,6 +75,8 @@ class _DoctorsPageState extends State<DoctorsPage> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         // Consumer : le panneau se redessine quand on change un choix.
         return Consumer<DoctorProvider>(
@@ -147,12 +149,12 @@ class _DoctorsPageState extends State<DoctorsPage> {
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('Nom A → Z'),
+                        label: const Text('Nom A à Z'),
                         selected: p.sort == 'name',
                         onSelected: (_) => p.setSort('name'),
                       ),
                       ChoiceChip(
-                        label: const Text('Nom Z → A'),
+                        label: const Text('Nom Z à A'),
                         selected: p.sort == '-name',
                         onSelected: (_) => p.setSort('-name'),
                       ),
