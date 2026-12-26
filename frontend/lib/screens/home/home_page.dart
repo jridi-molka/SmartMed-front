@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-
+import '../../services/location_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
@@ -80,20 +80,23 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _logout() async {
+    Future<void> _logout() async {
+    // On récupère tout avant d'attendre le serveur
     final userProvider = context.read<UserProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final queueProvider = context.read<QueueProvider>();
     try {
       await _authService.logout();
     } catch (_) {
       // Le service supprime déjà le token local dans tous les cas.
     }
+    // On efface toutes les données de l'utilisateur
     userProvider.clear();
     appointmentProvider.clear();
+    queueProvider.clear();
+    LocationService.clearCache();
     if (!mounted) return;
     context.go(AppRoutes.login);
-    final queueProvider = context.read<QueueProvider>();
-    queueProvider.clear();
   }
 
   void _openSpecialty(String specialty) {
@@ -228,7 +231,10 @@ class _HomePageState extends State<HomePage> {
     final appointments = context.watch<AppointmentProvider>();
     final specialties = context.watch<DoctorProvider>().specialties;
     final now = DateTime.now();
-    final hasAppointmentToday = appointments.upcoming.any(
+    final hasAppointmentToday = [
+      ...appointments.upcoming,
+      ...appointments.past,
+    ].any(
       (a) =>
           a.status == 'booked' &&
           a.date.year == now.year &&
@@ -266,6 +272,24 @@ class _HomePageState extends State<HomePage> {
         title: 'Mes rendez-vous',
         subtitle: 'Consulter ou annuler mes rendez-vous',
         onTap: () => context.push(AppRoutes.myAppointments),
+      ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.map_outlined,
+        title: 'Médecins à proximité',
+        subtitle: 'Voir les médecins autour de moi sur la carte',
+        color: AppColors.amber,
+        background: AppColors.amberSoft,
+        onTap: () => context.push(AppRoutes.nearbyMap),
+      ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.auto_awesome,
+        title: 'Recommandés pour vous',
+        subtitle: 'Les meilleurs médecins selon vos critères',
+        color: AppColors.coral,
+        background: AppColors.coralSoft,
+        onTap: () => context.push(AppRoutes.recommendations),
       ),
       if (hasAppointmentToday) ...[
         const SizedBox(height: 16),
@@ -572,6 +596,7 @@ class _HomePageState extends State<HomePage> {
   List<Widget> _buildDoctorSections() {
     return [
       const SectionTitle('Espace médecin'),
+      // Ligne 1 : Agenda + File d'attente
       _tileRow(
         _doctorTile(
           Icons.calendar_month_outlined,
@@ -591,6 +616,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       const SizedBox(height: 16),
+      // Ligne 2 : Profil pro + Horaires
       _tileRow(
         _doctorTile(
           Icons.badge_outlined,
@@ -608,6 +634,14 @@ class _HomePageState extends State<HomePage> {
           AppColors.coral,
           AppRoutes.doctorSchedule,
         ),
+      ),
+      const SizedBox(height: 16),
+      // En dessous, sur toute la largeur : Position du cabinet
+      HomeActionCard(
+        icon: Icons.location_on_outlined,
+        title: 'Position du cabinet',
+        subtitle: 'Placer mon cabinet sur la carte',
+        onTap: () => context.push(AppRoutes.cabinetLocation),
       ),
     ];
   }

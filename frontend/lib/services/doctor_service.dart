@@ -8,8 +8,6 @@ import '../core/network/api_exception.dart';
 import '../models/doctor.dart';
 import '../models/schedule_slot.dart';
 
-
-
 class DoctorService {
   final ApiClient _client = ApiClient();
 
@@ -17,15 +15,21 @@ class DoctorService {
     String? specialty,
     String? city,
     String? name,
+    double? minRating, // Sprint 4
     String sort = 'name',
     int skip = 0,
     int limit = 20,
   }) async {
     // On n'envoie que les filtres réellement remplis.
-    final params = <String, String>{'skip': '$skip', 'limit': '$limit','sort': sort,};
+    final params = <String, String>{
+      'skip': '$skip',
+      'limit': '$limit',
+      'sort': sort,
+    };
     if (specialty != null && specialty.isNotEmpty) params['specialty'] = specialty;
     if (city != null && city.isNotEmpty) params['city'] = city;
     if (name != null && name.isNotEmpty) params['name'] = name;
+    if (minRating != null) params['min_rating'] = '$minRating'; // Sprint 4
 
     // Uri(...) ajoute "?specialty=...&city=..." et encode les accents et espaces.
     final path =
@@ -54,7 +58,6 @@ class DoctorService {
     }
     throw ApiException(_errorMessage(response));
   }
-
 
   /// Renvoie null si le médecin n'a pas encore de profil (le backend répond 404).
   Future<Doctor?> getMyProfile() async {
@@ -93,7 +96,20 @@ class DoctorService {
     throw ApiException(_errorMessage(response));
   }
 
-    Future<List<ScheduleSlot>> getMySchedule() async {
+  /// Sprint 4 : enregistre la position du cabinet du médecin connecté.
+  Future<Doctor> updateMyLocation(double latitude, double longitude) async {
+    final response = await _client.put(
+      ApiConstants.doctorMyLocation,
+      body: {'latitude': latitude, 'longitude': longitude},
+      auth: true,
+    );
+    if (response.statusCode == 200) {
+      return Doctor.fromJson(jsonDecode(response.body));
+    }
+    throw ApiException(_errorMessage(response));
+  }
+
+  Future<List<ScheduleSlot>> getMySchedule() async {
     final response =
         await _client.get(ApiConstants.doctorsMeSchedule, auth: true);
     if (response.statusCode == 200) return _parseSchedule(response.body);
@@ -118,21 +134,36 @@ class DoctorService {
         .toList();
   }
 
-  
-    Future<List<ScheduleSlot>> getDoctorSchedule(int id) async {
+  Future<List<ScheduleSlot>> getDoctorSchedule(int id) async {
     final response =
         await _client.get(ApiConstants.doctorSchedule(id), auth: true);
     if (response.statusCode == 200) return _parseSchedule(response.body);
     throw ApiException(_errorMessage(response));
   }
 
+  /// Médecins proches du patient, triés du plus proche au plus loin.
+  Future<DoctorPage> getNearby({
+    required double lat,
+    required double lon,
+    double radiusKm = 10,
+    String? specialty,
+  }) async {
+    final params = <String, String>{
+      'lat': '$lat',
+      'lon': '$lon',
+      'radius_km': '$radiusKm',
+    };
+    if (specialty != null && specialty.isNotEmpty) params['specialty'] = specialty;
 
+    final path = Uri(path: ApiConstants.doctorsNearby, queryParameters: params)
+        .toString();
 
-
-
-
-
-
+    final response = await _client.get(path, auth: true);
+    if (response.statusCode == 200) {
+      return DoctorPage.fromJson(jsonDecode(response.body));
+    }
+    throw ApiException(_errorMessage(response));
+  }
 
   // Même logique que dans AuthService.
   String _errorMessage(http.Response response) {

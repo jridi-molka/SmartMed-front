@@ -17,7 +17,8 @@ class DoctorProvider extends ChangeNotifier {
   String _name = '';
   String? _specialty;
   String? _city;
-  String _sort = 'name'; // 'name' = A→Z, '-name' = Z→A
+  double? _minRating; // Sprint 4 : null = toutes les notes
+  String _sort = 'name'; // 'name' = A→Z, '-name' = Z→A, 'rating' = mieux notés
 
   // Numéro de la dernière recherche : sert à ignorer les réponses "en retard".
   int _requestId = 0;
@@ -30,8 +31,14 @@ class DoctorProvider extends ChangeNotifier {
   String get name => _name;
   String? get specialty => _specialty;
   String? get city => _city;
+  double? get minRating => _minRating;
   String get sort => _sort;
-  bool get hasFilters => _specialty != null || _city != null || _sort != 'name';
+  bool get hasFilters =>
+      _name.isNotEmpty ||
+      _specialty != null ||
+      _city != null ||
+      _minRating != null ||
+      _sort != 'name';
   bool get hasMore => _items.length < _total;
 
   Future<void> loadSpecialties() async {
@@ -55,6 +62,12 @@ class DoctorProvider extends ChangeNotifier {
     return search();
   }
 
+  /// Sprint 4 : note minimale (null = toutes les notes).
+  Future<void> setMinRating(double? value) {
+    _minRating = value;
+    return search();
+  }
+
   Future<void> setSort(String value) {
     _sort = value;
     return search();
@@ -63,7 +76,9 @@ class DoctorProvider extends ChangeNotifier {
   Future<void> clearFilters() {
     _specialty = null;
     _city = null;
+    _minRating = null;
     _sort = 'name';
+    _name = '';
     return search();
   }
 
@@ -79,6 +94,7 @@ class DoctorProvider extends ChangeNotifier {
         name: _name,
         specialty: _specialty,
         city: _city,
+        minRating: _minRating,
         sort: _sort,
       );
       if (id != _requestId) return; // une recherche plus récente a pris le relais
@@ -110,6 +126,7 @@ class DoctorProvider extends ChangeNotifier {
         name: _name,
         specialty: _specialty,
         city: _city,
+        minRating: _minRating,
         sort: _sort,
         skip: _items.length,
       );
