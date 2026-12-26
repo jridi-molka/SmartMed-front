@@ -11,14 +11,16 @@ import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
 
 class AdminUsersPage extends StatefulWidget {
-  const AdminUsersPage({super.key});
+  final AdminService? service;
+
+  const AdminUsersPage({super.key, this.service});
 
   @override
   State<AdminUsersPage> createState() => _AdminUsersPageState();
 }
 
 class _AdminUsersPageState extends State<AdminUsersPage> {
-  final _service = AdminService();
+  late final _service = widget.service ?? AdminService();
   final _search = TextEditingController();
   Timer? _debounce;
 
@@ -87,6 +89,15 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     _debounce = Timer(const Duration(milliseconds: 400), _load);
   }
 
+  String _bookingWarning(AdminUser user) {
+    final count = user.upcomingAppointments;
+    if (user.role != 'doctor' || count == 0) return '';
+    final message = count == 1
+        ? '1 rendez-vous à venir sera conservé.'
+        : '$count rendez-vous à venir seront conservés.';
+    return '\n\n$message Pensez à prévenir les patients concernés.';
+  }
+
   Future<void> _toggle(AdminUser user, bool value) async {
     // On demande confirmation seulement pour désactiver.
     if (!value) {
@@ -115,7 +126,8 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
           ),
           content: Text(
-            '${user.name} ne pourra plus se connecter ni utiliser l\'application.',
+            '${user.name} ne pourra plus se connecter ni utiliser l’application.'
+            '${_bookingWarning(user)}',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.muted, height: 1.5),
           ),

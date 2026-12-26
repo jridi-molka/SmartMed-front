@@ -4,6 +4,7 @@ class AdminUser {
   final String email;
   final String role;
   final bool isActive;
+  final int upcomingAppointments;
 
   const AdminUser({
     required this.id,
@@ -11,6 +12,7 @@ class AdminUser {
     required this.email,
     required this.role,
     required this.isActive,
+    this.upcomingAppointments = 0,
   });
 
   factory AdminUser.fromJson(Map<String, dynamic> json) => AdminUser(
@@ -19,6 +21,7 @@ class AdminUser {
         email: json['email'] as String,
         role: json['role'] as String,
         isActive: json['is_active'] as bool,
+        upcomingAppointments: json['upcoming_appointments'] as int? ?? 0,
       );
 }
 
