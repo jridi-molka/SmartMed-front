@@ -10,6 +10,7 @@ import '../../widgets/app_text_field.dart';
 import '../../widgets/button_loader.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -140,9 +141,9 @@ class _ProfilePageState extends State<ProfilePage> {
             width: 80,
             height: 80,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Colors.white,
-              shape: BoxShape.circle,
+              borderRadius: archRadius(80),
             ),
             child: Text(
               initial,
