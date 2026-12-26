@@ -29,4 +29,19 @@ class Validators {
     if (value == null || value.isEmpty) return null;
     return password(value);
   }
+
+  
+  static String? specialty(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.length < 2) return 'Au moins 2 caractères';
+    if (text.length > 100) return '100 caractères maximum';
+    return null;
+  }
+
+  static String? durationMin(String? value) {
+    final n = int.tryParse((value ?? '').trim());
+    if (n == null) return 'Entrez un nombre';
+    if (n < 5 || n > 120) return 'Entre 5 et 120 minutes';
+    return null;
+  }
 }

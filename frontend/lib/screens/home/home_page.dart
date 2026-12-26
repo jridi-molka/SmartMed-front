@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/location_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
@@ -74,7 +75,7 @@ class _HomePageState extends State<HomePage> {
 
     await userProvider.loadUser();
     if (!mounted) return;
-        if (userProvider.user != null) {
+    if (userProvider.user != null) {
       context.read<NotificationProvider>().startPolling();
     }
 
@@ -87,19 +88,22 @@ class _HomePageState extends State<HomePage> {
   Future<void> _logout() async {
     final userProvider = context.read<UserProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final queueProvider = context.read<QueueProvider>();
     final notificationProvider = context.read<NotificationProvider>();
+
     try {
       await _authService.logout();
     } catch (_) {
       // Le service supprime déjà le token local dans tous les cas.
     }
+    // On efface toutes les données de l'utilisateur
     userProvider.clear();
     appointmentProvider.clear();
-    if (!mounted) return;
-    context.go(AppRoutes.login);
-    final queueProvider = context.read<QueueProvider>();
     queueProvider.clear();
     notificationProvider.clear();
+    LocationService.clearCache();
+    if (!mounted) return;
+    context.go(AppRoutes.login);
   }
 
   void _openSpecialty(String specialty) {
@@ -141,6 +145,7 @@ class _HomePageState extends State<HomePage> {
       children: [
         if (user.role == 'patient') ..._buildPatientSections(),
         if (user.role == 'doctor') ..._buildDoctorSections(),
+        if (user.role == 'admin') ..._buildAdminSections(),
       ],
     );
   }
@@ -164,12 +169,12 @@ class _HomePageState extends State<HomePage> {
           color: Colors.white,
         ),
       ),
-          trailing: user == null
-        ? null
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [_buildNotificationBell(), _buildAccountMenu(user)],
-          ),
+      trailing: user == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [_buildNotificationBell(), _buildAccountMenu(user)],
+            ),
       title: firstName.isEmpty ? 'Bonjour' : 'Bonjour, $firstName',
       subtitle: tagline,
       illustration: const HeartbeatLine(),
@@ -252,13 +257,14 @@ class _HomePageState extends State<HomePage> {
     final appointments = context.watch<AppointmentProvider>();
     final specialties = context.watch<DoctorProvider>().specialties;
     final now = DateTime.now();
-    final hasAppointmentToday = appointments.upcoming.any(
-      (a) =>
-          a.status == 'booked' &&
-          a.date.year == now.year &&
-          a.date.month == now.month &&
-          a.date.day == now.day,
-    );
+    final hasAppointmentToday = [...appointments.upcoming, ...appointments.past]
+        .any(
+          (a) =>
+              a.status == 'booked' &&
+              a.date.year == now.year &&
+              a.date.month == now.month &&
+              a.date.day == now.day,
+        );
     final next = appointments.upcoming.isEmpty
         ? null
         : appointments.upcoming.first;
@@ -290,6 +296,24 @@ class _HomePageState extends State<HomePage> {
         title: 'Mes rendez-vous',
         subtitle: 'Consulter ou annuler mes rendez-vous',
         onTap: () => context.push(AppRoutes.myAppointments),
+      ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.map_outlined,
+        title: 'Médecins à proximité',
+        subtitle: 'Voir les médecins autour de moi sur la carte',
+        color: AppColors.amber,
+        background: AppColors.amberSoft,
+        onTap: () => context.push(AppRoutes.nearbyMap),
+      ),
+      const SizedBox(height: 16),
+      HomeActionCard(
+        icon: Icons.auto_awesome,
+        title: 'Recommandés pour vous',
+        subtitle: 'Les meilleurs médecins selon vos critères',
+        color: AppColors.coral,
+        background: AppColors.coralSoft,
+        onTap: () => context.push(AppRoutes.recommendations),
       ),
       if (hasAppointmentToday) ...[
         const SizedBox(height: 16),
@@ -556,11 +580,36 @@ class _HomePageState extends State<HomePage> {
     return Icons.medical_services_outlined;
   }
 
+  List<Widget> _buildAdminSections() {
+    return [
+      const SectionTitle('Administration'),
+      _tileRow(
+        _doctorTile(
+          Icons.people_outline,
+          'Utilisateurs',
+          'Comptes et accès',
+          AppColors.primarySoft,
+          AppColors.primary,
+          AppRoutes.adminUsers,
+        ),
+        _doctorTile(
+          Icons.verified_outlined,
+          'Médecins',
+          'Validation des profils',
+          AppColors.accentSoft,
+          AppColors.accent,
+          AppRoutes.adminDoctors,
+        ),
+      ),
+    ];
+  }
+
   // ---------- Médecin ----------
 
   List<Widget> _buildDoctorSections() {
     return [
       const SectionTitle('Espace médecin'),
+      // Ligne 1 : Agenda + File d'attente
       _tileRow(
         _doctorTile(
           Icons.calendar_month_outlined,
@@ -580,6 +629,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       const SizedBox(height: 16),
+      // Ligne 2 : Profil pro + Horaires
       _tileRow(
         _doctorTile(
           Icons.badge_outlined,
@@ -597,6 +647,14 @@ class _HomePageState extends State<HomePage> {
           AppColors.coral,
           AppRoutes.doctorSchedule,
         ),
+      ),
+      const SizedBox(height: 16),
+      // En dessous, sur toute la largeur : Position du cabinet
+      HomeActionCard(
+        icon: Icons.location_on_outlined,
+        title: 'Position du cabinet',
+        subtitle: 'Placer mon cabinet sur la carte',
+        onTap: () => context.push(AppRoutes.cabinetLocation),
       ),
     ];
   }

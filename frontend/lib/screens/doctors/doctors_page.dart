@@ -21,6 +21,7 @@ class DoctorsPage extends StatefulWidget {
 
 class _DoctorsPageState extends State<DoctorsPage> {
   final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
   Timer? _debounce;
 
   @override
@@ -38,6 +39,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
   void dispose() {
     _debounce?.cancel(); // on arrête le minuteur si on quitte l'écran
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -46,6 +48,14 @@ class _DoctorsPageState extends State<DoctorsPage> {
     if (pos.pixels >= pos.maxScrollExtent - 200) {
       context.read<DoctorProvider>().loadMore();
     }
+  }
+
+
+    // Vide la barre de recherche ET remet les filtres à zéro.
+  void _resetAll() {
+    _debounce?.cancel();
+    _searchController.clear();
+    context.read<DoctorProvider>().clearFilters();
   }
 
   void _onSearchChanged(String value) {
@@ -58,10 +68,15 @@ class _DoctorsPageState extends State<DoctorsPage> {
   // Les villes du seed. Il n'existe pas de route "liste des villes" : on les écrit ici.
   static const _cities = ['Tunis', 'Sfax', 'Sousse'];
 
+  // Sprint 4 : (note minimale, texte du bouton)
+  static const _ratings = [(3.0, '3+'), (4.0, '4+'), (4.5, '4,5+')];
+
   void _openFilters() {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         // Consumer : le panneau se redessine quand on change un choix.
         return Consumer<DoctorProvider>(
@@ -105,6 +120,27 @@ class _DoctorsPageState extends State<DoctorsPage> {
                         ),
                     ],
                   ),
+                  // Sprint 4 : note minimale
+                  const SizedBox(height: 20),
+                  Text('Note minimale', style: titleStyle),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Toutes'),
+                        selected: p.minRating == null,
+                        onSelected: (_) => p.setMinRating(null),
+                      ),
+                      for (final (value, label) in _ratings)
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: p.minRating == value,
+                          onSelected: (_) => p.setMinRating(value),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 20),
                   Text('Trier par', style: titleStyle),
                   const SizedBox(height: 8),
@@ -113,14 +149,20 @@ class _DoctorsPageState extends State<DoctorsPage> {
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('Nom A → Z'),
+                        label: const Text('Nom A à Z'),
                         selected: p.sort == 'name',
                         onSelected: (_) => p.setSort('name'),
                       ),
                       ChoiceChip(
-                        label: const Text('Nom Z → A'),
+                        label: const Text('Nom Z à A'),
                         selected: p.sort == '-name',
                         onSelected: (_) => p.setSort('-name'),
+                      ),
+                      // Sprint 4 : les mieux notés d'abord
+                      ChoiceChip(
+                        label: const Text('Mieux notés'),
+                        selected: p.sort == 'rating',
+                        onSelected: (_) => p.setSort('rating'),
                       ),
                     ],
                   ),
@@ -131,7 +173,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
                   ),
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: p.hasFilters ? p.clearFilters : null,
+                    onPressed: p.hasFilters ? _resetAll : null,
                     child: const Text('Tout réinitialiser'),
                   ),
                 ],
@@ -207,6 +249,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
       children: [
         Expanded(
           child: TextField(
+            controller: _searchController,
             onChanged: _onSearchChanged,
             decoration: const InputDecoration(
               hintText: 'Rechercher par nom',
@@ -227,8 +270,9 @@ class _DoctorsPageState extends State<DoctorsPage> {
             onPressed: _openFilters,
             padding: const EdgeInsets.all(14),
             icon: Badge(
-              // Petit point quand un filtre de ville ou de tri est actif.
-              isLabelVisible: p.city != null || p.sort != 'name',
+              // Petit point quand un filtre de ville, de note ou de tri est actif.
+              isLabelVisible:
+                  p.city != null || p.minRating != null || p.sort != 'name',
               child: const Icon(Icons.tune, color: AppColors.primary),
             ),
           ),
@@ -259,11 +303,14 @@ class _DoctorsPageState extends State<DoctorsPage> {
     }
     // État 3 : aucun résultat
     if (p.items.isEmpty) {
-      return const StateMessage(
-        icon: Icons.person_search_outlined,
-        title: 'Aucun médecin trouvé',
-        subtitle: 'Essayez un autre nom ou une autre spécialité.',
-      );
+          return StateMessage(
+      icon: Icons.person_search_outlined,
+      title: 'Aucun médecin trouvé',
+      subtitle: 'Essayez un autre nom ou une autre spécialité.',
+      onRetry: p.hasFilters ? _resetAll : null,
+      actionLabel: 'Réinitialiser les filtres',
+      actionIcon: Icons.filter_alt_off,
+    );
     }
     // État 4 : la liste
     return MaxWidth(

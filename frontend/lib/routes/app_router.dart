@@ -20,6 +20,11 @@ import '../screens/notifications/notifications_page.dart';
 
 
 
+import '../screens/admin/admin_doctors_page.dart';
+import '../screens/admin/admin_users_page.dart';
+import '../screens/patient/nearby_map_page.dart';
+import '../screens/patient/recommendations_page.dart';
+import '../screens/doctors/cabinet_location_page.dart';
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   redirect: (context, state) async {
@@ -56,6 +61,10 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const ProfilePage(),
     ),
     GoRoute(
+      path: AppRoutes.nearbyMap, 
+      builder: (_, _) => const NearbyMapPage()
+    ),
+    GoRoute(
       path: AppRoutes.doctors,
       builder: (context, state) => const DoctorsPage(),
     ),
@@ -82,6 +91,14 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const DoctorSchedulePage(),
     ),
     GoRoute(
+        path: AppRoutes.adminUsers,
+        builder: (context, state) => const AdminUsersPage(),
+      ),
+    GoRoute(
+        path: AppRoutes.adminDoctors,
+        builder: (context, state) => const AdminDoctorsPage(),
+      ),
+    GoRoute(
       path: AppRoutes.myAppointments,
       builder: (context, state) => const MyAppointmentsPage(),
     ),
@@ -97,9 +114,17 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.doctorQueue,
       builder: (context, state) => DoctorQueuePage(),
     ),
-    GoRoute(
+        GoRoute(
       path: AppRoutes.notifications,
       builder: (_, _) => const NotificationsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.recommendations,
+      builder: (_, _) => const RecommendationsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.cabinetLocation,
+      builder: (_, _) => const CabinetLocationPage(),
     ),
   ],
 );
