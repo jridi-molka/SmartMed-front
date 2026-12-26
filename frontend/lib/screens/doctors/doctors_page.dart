@@ -31,6 +31,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final p = context.read<DoctorProvider>();
       p.loadSpecialties();
+      p.setName(''); // la barre est vide, donc la recherche aussi
       p.search();
     });
   }

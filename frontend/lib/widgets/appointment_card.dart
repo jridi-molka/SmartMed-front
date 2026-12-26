@@ -5,6 +5,7 @@ import '../core/utils/time_utils.dart';
 import '../models/appointment.dart';
 import 'app_card.dart';
 import 'status_pill.dart';
+import 'tunisian_motifs.dart';
 
 class AppointmentCard extends StatelessWidget {
   final Appointment appointment;
@@ -88,7 +89,9 @@ class AppointmentCard extends StatelessWidget {
               StatusPill(status: a.status, label: _statusLabel),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          const StudDivider(),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(

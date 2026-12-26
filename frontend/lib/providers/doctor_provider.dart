@@ -81,7 +81,20 @@ class DoctorProvider extends ChangeNotifier {
     _name = '';
     return search();
   }
-
+    /// Vide tout à la déconnexion : le compte suivant repart de zéro.
+  void clear() {
+    _requestId++; // ignore une réponse encore en route
+    _items = [];
+    _total = 0;
+    _name = '';
+    _specialty = null;
+    _city = null;
+    _minRating = null;
+    _sort = 'name';
+    _error = null;
+    _isLoading = false;
+    notifyListeners();
+  }
   /// Nouvelle recherche depuis le début (page 1).
   Future<void> search() async {
     final id = ++_requestId;

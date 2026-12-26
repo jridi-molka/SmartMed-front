@@ -15,6 +15,7 @@ import '../../widgets/button_loader.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
 import '../../widgets/status_pill.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class QueuePage extends StatefulWidget {
   const QueuePage({super.key});
@@ -114,19 +115,28 @@ class _QueuePageState extends State<QueuePage> {
   Widget build(BuildContext context) {
     final queue = context.watch<QueueProvider>();
     final appointments = context.watch<AppointmentProvider>();
+    final isNear = _isNear(queue.status);
 
     return Scaffold(
       body: Column(
         children: [
-          const HeroHeader(
-            title: "Ma file d'attente",
+          HeroHeader(
+            greeting: isNear ? 'دورك قريب' : null,
+            title: isNear ? 'Votre tour approche' : "Ma file d'attente",
             subtitle: 'Suivez votre passage en temps réel',
-            illustration: HeroIcon(icon: Icons.timelapse),
+            illustration: const HeroIcon(icon: Icons.timelapse),
           ),
           Expanded(child: _buildBody(queue, appointments)),
         ],
       ),
     );
+  }
+
+  /// Vrai si le patient est appelé, ou s'il reste 3 personnes ou moins.
+  bool _isNear(QueueStatus? s) {
+    if (s == null) return false;
+    return s.status == 'called' ||
+        (s.status == 'waiting' && s.patientsBefore <= 3);
   }
 
   Widget _buildBody(QueueProvider queue, AppointmentProvider appointments) {
@@ -159,20 +169,14 @@ class _QueuePageState extends State<QueuePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Container(
-              width: 112,
-              height: 112,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.hourglass_empty,
-                size: 52,
-                color: AppColors.primary,
-              ),
+          Container(
+            height: 160,
+            alignment: Alignment.bottomCenter,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(16),
             ),
+            child: const TunisianDoor(width: 108),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -231,7 +235,15 @@ class _QueuePageState extends State<QueuePage> {
             'Bonne consultation !',
             AppColors.accent,
           ),
-        if (s.status == 'waiting') _buildPositionCard(s),
+        if (s.status == 'waiting') ...[
+          _buildBigDoor(s),
+          const SizedBox(height: 18),
+          if (s.patientsBefore > 0) ...[
+            _buildDoorsRow(s.patientsBefore),
+            const SizedBox(height: 18),
+          ],
+          _buildWaitCard(s),
+        ],
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -286,9 +298,9 @@ class _QueuePageState extends State<QueuePage> {
           Container(
             width: 60,
             height: 60,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Colors.white,
-              shape: BoxShape.circle,
+              borderRadius: archRadius(60),
             ),
             child: Icon(icon, color: color, size: 30),
           ),
@@ -318,7 +330,96 @@ class _QueuePageState extends State<QueuePage> {
     );
   }
 
-  Widget _buildPositionCard(QueueStatus s) {
+  /// La grande porte, avec la position du patient dessus.
+  Widget _buildBigDoor(QueueStatus s) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        height: 200,
+        color: AppColors.primary,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: StudsBackground()),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Semantics(
+                label: 'Votre position : ${s.position}',
+                child: TunisianDoor(width: 140, number: s.position),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Les petites portes : au plus 3 patients avant, puis « Vous » en rose.
+  Widget _buildDoorsRow(int patientsBefore) {
+    final me = patientsBefore + 1;
+    final first = patientsBefore > 3 ? me - 3 : 1;
+
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (first > 1)
+              const Padding(
+                padding: EdgeInsets.only(top: 20, right: 8),
+                child: Text(
+                  '...',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ),
+            for (var n = first; n <= me; n++) _smallDoor(n, isMe: n == me),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _smallDoor(int number, {required bool isMe}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 74,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isMe ? AppColors.coral : AppColors.primarySoft,
+              borderRadius: archRadius(58),
+            ),
+            child: Text(
+              '$number',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: isMe ? Colors.white : AppColors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isMe ? 'Vous' : '',
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.coral,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// La carte blanche : nombre de patients avant et attente estimée.
+  Widget _buildWaitCard(QueueStatus s) {
     final before = s.patientsBefore == 0
         ? 'Vous êtes le prochain'
         : '${s.patientsBefore} patient${s.patientsBefore > 1 ? 's' : ''} '
@@ -330,41 +431,7 @@ class _QueuePageState extends State<QueuePage> {
       child: Column(
         children: [
           const StatusPill(status: 'waiting', label: 'En attente'),
-          const SizedBox(height: 18),
-          Container(
-            width: 168,
-            height: 168,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.primarySoft,
-              border: Border.all(
-                color: AppColors.primary.withAlpha(50),
-                width: 10,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Position',
-                  style: TextStyle(fontSize: 13, color: AppColors.muted),
-                ),
-                FittedBox(
-                  child: Text(
-                    '${s.position}',
-                    style: const TextStyle(
-                      fontSize: 72,
-                      height: 1.05,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.primaryDark,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Text(
             before,
             textAlign: TextAlign.center,

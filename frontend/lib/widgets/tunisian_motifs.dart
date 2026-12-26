@@ -174,6 +174,7 @@ class _DoorPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: const TextStyle(
+          fontFamily: 'Alexandria',
           fontSize: 44,
           fontWeight: FontWeight.w800,
           color: AppColors.ink,

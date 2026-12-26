@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Thème « Hero illustré » : fond très clair, bleu médical, coins arrondis.
+/// Thème « Sidi Bou Saïd » : fond très clair, bleu de la porte, coins arrondis.
 class AppTheme {
+  static const _font = 'Alexandria';
+
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
@@ -25,6 +27,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: _font,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       dividerColor: AppColors.border,
@@ -35,6 +38,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
+          fontFamily: _font,
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.ink,
@@ -45,7 +49,7 @@ class AppTheme {
         fillColor: Colors.white,
         labelStyle: const TextStyle(color: AppColors.muted),
         hintStyle: const TextStyle(color: AppColors.muted),
-        prefixIconColor: AppColors.muted,
+        prefixIconColor: AppColors.primary,
         suffixIconColor: AppColors.muted,
         border: inputBorder,
         enabledBorder: inputBorder,
@@ -67,7 +71,11 @@ class AppTheme {
           disabledForegroundColor: AppColors.muted,
           minimumSize: const Size.fromHeight(52),
           shape: buttonShape,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -75,13 +83,19 @@ class AppTheme {
           foregroundColor: AppColors.primary,
           side: const BorderSide(color: AppColors.primary),
           shape: buttonShape,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -99,6 +113,7 @@ class AppTheme {
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         labelStyle: TextStyle(
+          fontFamily: _font,
           color: WidgetStateColor.resolveWith(
             (s) =>
                 s.contains(WidgetState.selected) ? Colors.white : AppColors.ink,
@@ -121,7 +136,10 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.ink,
-        contentTextStyle: const TextStyle(color: Colors.white),
+        contentTextStyle: const TextStyle(
+          fontFamily: _font,
+          color: Colors.white,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
