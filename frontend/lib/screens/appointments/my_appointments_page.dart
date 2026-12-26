@@ -81,11 +81,13 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        icon: const AvatarCircle(
-          icon: Icons.event_busy_outlined,
-          size: 64,
-          color: AppColors.coral,
-          background: AppColors.coralSoft,
+        icon: const Center(
+          child: AvatarCircle(
+            icon: Icons.event_busy_outlined,
+            size: 64,
+            color: AppColors.coral,
+            background: AppColors.coralSoft,
+          ),
         ),
         title: const Text(
           'Annuler le rendez-vous ?',
