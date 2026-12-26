@@ -16,6 +16,9 @@ import 'app_routes.dart';
 import '../screens/doctors/doctor_agenda_page.dart';
 import '../screens/queue/queue_page.dart';
 import '../screens/doctors/doctor_queue_page.dart';
+import '../screens/notifications/notifications_page.dart';
+
+
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -94,6 +97,9 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.doctorQueue,
       builder: (context, state) => DoctorQueuePage(),
     ),
-    
+    GoRoute(
+      path: AppRoutes.notifications,
+      builder: (_, _) => const NotificationsPage(),
+    ),
   ],
 );

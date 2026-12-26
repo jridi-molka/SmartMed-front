@@ -17,6 +17,7 @@ import '../../widgets/find_doctor_button.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/home_action_card.dart';
 import '../../widgets/state_message.dart';
+import '../../providers/notification_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -73,6 +74,9 @@ class _HomePageState extends State<HomePage> {
 
     await userProvider.loadUser();
     if (!mounted) return;
+        if (userProvider.user != null) {
+      context.read<NotificationProvider>().startPolling();
+    }
 
     if (userProvider.user?.role == 'patient') {
       appointmentProvider.load();
@@ -83,6 +87,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _logout() async {
     final userProvider = context.read<UserProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final notificationProvider = context.read<NotificationProvider>();
     try {
       await _authService.logout();
     } catch (_) {
@@ -94,6 +99,7 @@ class _HomePageState extends State<HomePage> {
     context.go(AppRoutes.login);
     final queueProvider = context.read<QueueProvider>();
     queueProvider.clear();
+    notificationProvider.clear();
   }
 
   void _openSpecialty(String specialty) {
@@ -158,13 +164,32 @@ class _HomePageState extends State<HomePage> {
           color: Colors.white,
         ),
       ),
-      trailing: user == null ? null : _buildAccountMenu(user),
+          trailing: user == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [_buildNotificationBell(), _buildAccountMenu(user)],
+          ),
       title: firstName.isEmpty ? 'Bonjour' : 'Bonjour, $firstName',
       subtitle: tagline,
       illustration: const HeartbeatLine(),
       bottom: user == null || isDoctor
           ? null
           : FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
+    );
+  }
+
+  Widget _buildNotificationBell() {
+    return Consumer<NotificationProvider>(
+      builder: (context, p, _) => IconButton(
+        tooltip: 'Notifications',
+        onPressed: () => context.push(AppRoutes.notifications),
+        icon: Badge(
+          isLabelVisible: p.unreadCount > 0,
+          label: Text(p.unreadCount > 99 ? '99+' : '${p.unreadCount}'),
+          child: const Icon(Icons.notifications_outlined, color: Colors.white),
+        ),
+      ),
     );
   }
 
