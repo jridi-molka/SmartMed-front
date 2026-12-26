@@ -9,6 +9,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
 import '../../widgets/status_pill.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class DoctorAgendaPage extends StatefulWidget {
   final AgendaService service;
@@ -269,10 +270,10 @@ class _DoctorAgendaPageState extends State<DoctorAgendaPage> {
         children: [
           Container(
             width: 68,
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
             decoration: BoxDecoration(
               color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: archRadius(68),
             ),
             child: Column(
               children: [
