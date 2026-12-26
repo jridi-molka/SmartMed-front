@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
@@ -33,6 +34,10 @@ class SmartMedApp extends StatelessWidget {
       title: 'SmartMed',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      // Fenêtres de Flutter (heure, date) en français, donc en 24 h
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: appRouter,
     );
   }
