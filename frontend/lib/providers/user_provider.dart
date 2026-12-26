@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 class UserProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
 
+  int _session = 0;
   User? _user;
   String? _error;
   bool _isLoading = false;
@@ -18,27 +19,38 @@ class UserProvider extends ChangeNotifier {
   Future<void> loadUser() async {
     if (_user != null) return;
 
+    final session = _session;
     _isLoading = true;
     _error = null;
 
     try {
-      _user = await _authService.getMe();
+      final user = await _authService.getMe();
+      if (session != _session) return;
+      _user = user;
     } on ApiException catch (e) {
+      if (session != _session) return;
       _error = e.message;
     } catch (_) {
+      if (session != _session) return;
       _error = 'Impossible de joindre le serveur';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (session == _session) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> updateProfile({String? name, String? password}) async {
-    _user = await _authService.updateMe(name: name, password: password);
+    final session = _session;
+    final user = await _authService.updateMe(name: name, password: password);
+    if (session != _session) return;
+    _user = user;
     notifyListeners();
   }
 
   void clear() {
+    _session++;
     _user = null;
     _error = null;
     _isLoading = false;
