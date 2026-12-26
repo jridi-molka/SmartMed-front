@@ -8,6 +8,7 @@ import '../../services/doctor_service.dart';
 import '../../services/location_service.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class CabinetLocationPage extends StatefulWidget {
   const CabinetLocationPage({super.key});
@@ -168,8 +169,16 @@ class _CabinetLocationPageState extends State<CabinetLocationPage> {
                           width: 48,
                           height: 48,
                           alignment: Alignment.topCenter,
-                          child: const Icon(Icons.location_on,
-                              size: 48, color: AppColors.coral),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.coral,
+                              borderRadius: archRadius(48),
+                              border: Border.all(
+                                  color: AppColors.primary, width: 3),
+                            ),
+                            child: const Icon(Icons.medical_services,
+                                size: 22, color: Colors.white),
+                          ),
                         ),
                       ],
                     ),
@@ -184,7 +193,7 @@ class _CabinetLocationPageState extends State<CabinetLocationPage> {
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   color: Colors.white.withAlpha(200),
                   child: const Text('© OpenStreetMap contributors',
-                      style: TextStyle(fontSize: 10, color: Colors.black87)),
+                      style: TextStyle(fontSize: 10, color: AppColors.ink)),
                 ),
               ),
               Positioned(
@@ -193,6 +202,9 @@ class _CabinetLocationPageState extends State<CabinetLocationPage> {
                 child: FloatingActionButton.small(
                   tooltip: 'Utiliser ma position',
                   onPressed: _isSaving ? null : _useMyPosition,
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(borderRadius: archRadius(40)),
                   child: const Icon(Icons.my_location),
                 ),
               ),
