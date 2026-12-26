@@ -11,6 +11,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
 import '../../widgets/status_pill.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class DoctorQueuePage extends StatefulWidget {
   final QueueService service;
@@ -219,20 +220,12 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
     Widget? action;
     if (entry.status == 'called') {
       action = FilledButton(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-        ),
         onPressed: _isBusy ? null : () => _start(entry),
         child: const Text('Démarrer'),
       );
     } else if (entry.status == 'in_consultation') {
       action = FilledButton(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          backgroundColor: AppColors.accent,
-        ),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
         onPressed: _isBusy ? null : () => _finish(entry),
         child: const Text('Terminer'),
       );
@@ -240,54 +233,66 @@ class _DoctorQueuePageState extends State<DoctorQueuePage> {
 
     return AppCard(
       padding: const EdgeInsets.all(16),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 68,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              hhmm(entry.appointmentTime),
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.patientName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              Container(
+                width: 68,
+                padding: const EdgeInsets.fromLTRB(0, 20, 0, 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: archRadius(68),
+                ),
+                child: Text(
+                  hhmm(entry.appointmentTime),
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+                    color: AppColors.primary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Arrivé à ${_hm(entry.checkedInAt)}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.patientName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Arrivé à ${_hm(entry.checkedInAt)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    StatusPill(
+                      status: entry.status,
+                      label: _statusLabel(entry.status),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                StatusPill(
-                  status: entry.status,
-                  label: _statusLabel(entry.status),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (action != null) ...[const SizedBox(width: 8), action],
+          if (action != null) ...[
+            const SizedBox(height: 12),
+            const StudDivider(),
+            const SizedBox(height: 12),
+            action,
+          ],
         ],
       ),
     );
