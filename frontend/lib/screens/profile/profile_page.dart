@@ -99,7 +99,8 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 16),
           AppTextField(
             controller: _passwordController,
-            label: 'Nouveau mot de passe (facultatif)',
+            label: 'Mot de passe',
+            helperText: 'Laissez vide pour ne pas le changer',
             icon: Icons.lock_outline,
             obscureText: _obscurePassword,
             validator: Validators.optionalPassword,

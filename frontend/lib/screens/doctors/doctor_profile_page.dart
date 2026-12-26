@@ -147,7 +147,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          "Tu n'as pas encore de profil : remplis-le pour "
+                          "Vous n'avez pas encore de profil : remplissez-le pour "
                           'apparaître dans la recherche des patients.',
                           style: TextStyle(color: AppColors.tealDark),
                         ),
@@ -192,7 +192,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                       controller: _duration,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
-                        labelText: "Durée d'une consultation (minutes) *",
+                        labelText: 'Consultation (minutes) *',
                         prefixIcon: Icon(Icons.timer_outlined),
                       ),
                       validator: Validators.durationMin,

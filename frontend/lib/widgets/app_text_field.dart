@@ -9,6 +9,7 @@ class AppTextField extends StatelessWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final Widget? suffixIcon;
+  final String? helperText;
   final FormFieldValidator<String>? validator;
 
   const AppTextField({
@@ -19,6 +20,7 @@ class AppTextField extends StatelessWidget {
     this.obscureText = false,
     this.keyboardType,
     this.suffixIcon,
+    this.helperText,
     this.validator,
   });
 
@@ -33,6 +35,7 @@ class AppTextField extends StatelessWidget {
         labelText: label,
         prefixIcon: Icon(icon),
         suffixIcon: suffixIcon,
+        helperText: helperText,
       ),
     );
   }
