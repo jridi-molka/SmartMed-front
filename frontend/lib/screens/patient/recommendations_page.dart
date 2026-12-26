@@ -11,6 +11,7 @@ import '../../services/recommendation_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class RecommendationsPage extends StatefulWidget {
   const RecommendationsPage({super.key});
@@ -138,21 +139,35 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isFirst) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.coralSoft,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text('Meilleur choix',
+                  style: TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.coral)),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
-              // Le rang : 1er en ambre, les autres en turquoise
+              // Le rang : 1er en rose, les autres en bleu
               Container(
-                width: 36,
-                height: 36,
+                width: 48,
+                height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isFirst ? AppColors.amberSoft : AppColors.primarySoft,
-                  shape: BoxShape.circle,
+                  color: isFirst ? AppColors.coralSoft : AppColors.primarySoft,
+                  borderRadius: archRadius(48),
                 ),
                 child: Text('$rank',
                     style: TextStyle(
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: isFirst ? AppColors.amber : AppColors.primary,
+                      color: isFirst ? AppColors.coral : AppColors.primary,
                     )),
               ),
               const SizedBox(width: 12),
@@ -169,11 +184,6 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                   ],
                 ),
               ),
-              if (isFirst)
-                const Chip(
-                  label: Text('Meilleur choix', style: TextStyle(fontSize: 12)),
-                  visualDensity: VisualDensity.compact,
-                ),
               const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
@@ -201,7 +211,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: AppColors.primarySoft,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
