@@ -36,6 +36,7 @@ class ApiConstants {
 
 
   // ---- Sprint 4 : administration ----
+  static const String adminStats = '/admin/stats';
   static const String adminUsers = '/admin/users';
   static const String adminDoctors = '/admin/doctors';
   static const adminReviews = '/admin/reviews';
