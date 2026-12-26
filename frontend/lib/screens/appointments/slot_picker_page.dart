@@ -137,7 +137,9 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        icon: const AvatarCircle(icon: Icons.event_available, size: 64),
+        icon: const Center(
+          child: AvatarCircle(icon: Icons.event_available, size: 64),
+        ),
         title: const Text(
           'Confirmer le rendez-vous ?',
           textAlign: TextAlign.center,
