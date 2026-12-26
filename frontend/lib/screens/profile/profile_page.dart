@@ -100,6 +100,7 @@ class _ProfilePageState extends State<ProfilePage> {
           AppTextField(
             controller: _passwordController,
             label: 'Mot de passe',
+            helperText: 'Laissez vide pour ne pas le changer',
             icon: Icons.lock_outline,
             obscureText: _obscurePassword,
             validator: Validators.optionalPassword,
