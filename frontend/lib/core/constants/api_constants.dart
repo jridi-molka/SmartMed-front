@@ -29,6 +29,10 @@ class ApiConstants {
   static const queueCallNext = '/queue/call-next';
   static String queueStart(int id) => '/queue/$id/start';
   static String queueFinish(int id) => '/queue/$id/finish';
+  static const notifications = '/notifications/me';
+  static const notificationsUnreadCount = '/notifications/me/unread-count';
+  static const notificationsReadAll = '/notifications/read-all';
+  static String notificationRead(int id) => '/notifications/$id/read';
 
 
   // ---- Sprint 4 : administration ----
@@ -45,6 +49,7 @@ class ApiConstants {
   static const myReviews = '/reviews/me';
   static const recommendations = '/recommendations';
   static const doctorMyLocation = '/doctors/me/location';
+
 }
   
 
