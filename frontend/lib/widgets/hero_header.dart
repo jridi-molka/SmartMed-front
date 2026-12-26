@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import 'tunisian_motifs.dart';
 
-/// Bandeau bleu en haut de chaque écran : coins du bas arrondis, deux cercles
-/// décoratifs, un titre, un sous-titre et une illustration à droite.
+/// Bandeau bleu en haut de chaque écran : coins du bas arrondis, clous de
+/// porte tunisienne en fond, un titre, un sous-titre et une illustration.
 class HeroHeader extends StatelessWidget {
+  /// Petit mot tunisien au-dessus du titre (facultatif).
+  final String? greeting;
   final String? title;
   final String? subtitle;
   final Widget? illustration;
@@ -16,6 +19,7 @@ class HeroHeader extends StatelessWidget {
 
   const HeroHeader({
     super.key,
+    this.greeting,
     this.title,
     this.subtitle,
     this.illustration,
@@ -37,16 +41,7 @@ class HeroHeader extends StatelessWidget {
         color: AppColors.primary,
         child: Stack(
           children: [
-            Positioned(
-              right: -60,
-              top: -50,
-              child: _circle(200, AppColors.primaryLight.withAlpha(140)),
-            ),
-            Positioned(
-              left: -40,
-              bottom: -70,
-              child: _circle(160, AppColors.heroCircle.withAlpha(80)),
-            ),
+            const Positioned.fill(child: StudsBackground()),
             SafeArea(
               bottom: false,
               child: Center(
@@ -78,6 +73,16 @@ class HeroHeader extends StatelessWidget {
                               ],
                             ),
                           ),
+                        if (greeting != null) ...[
+                          Text(
+                            greeting!,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              color: AppColors.heroSubtitle,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
                         if (content != null) content! else _buildTitleRow(),
                         if (bottom != null) ...[
                           const SizedBox(height: 20),
@@ -132,14 +137,6 @@ class HeroHeader extends StatelessWidget {
       ],
     );
   }
-
-  Widget _circle(double size, Color color) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-    );
-  }
 }
 
 /// Bouton rond translucide posé sur le bandeau (retour, actions).
@@ -169,7 +166,7 @@ class HeroRoundButton extends StatelessWidget {
   }
 }
 
-/// Illustration : cercle blanc avec une icône bleue.
+/// Illustration : arc blanc avec une icône bleue.
 class HeroIcon extends StatelessWidget {
   final IconData icon;
   final double size;
@@ -183,7 +180,7 @@ class HeroIcon extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: Colors.white,
-        shape: BoxShape.circle,
+        borderRadius: archRadius(size),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryDark.withAlpha(60),

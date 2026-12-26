@@ -56,7 +56,8 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      title: 'Bon retour',
+      greeting: 'مرحبا بيك',
+      title: 'Marhbé bik',
       subtitle: 'Connectez-vous pour gérer vos rendez-vous.',
       form: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

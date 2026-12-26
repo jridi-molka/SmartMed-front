@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../services/location_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/appointment.dart';
 import '../../models/user.dart';
 import '../../providers/appointment_provider.dart';
 import '../../providers/doctor_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../providers/queue_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../services/location_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/find_doctor_button.dart';
 import '../../widgets/hero_header.dart';
 import '../../widgets/home_action_card.dart';
 import '../../widgets/state_message.dart';
-import '../../providers/notification_provider.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -88,6 +89,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _logout() async {
     final userProvider = context.read<UserProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final doctorProvider = context.read<DoctorProvider>();
     final queueProvider = context.read<QueueProvider>();
     final notificationProvider = context.read<NotificationProvider>();
 
@@ -96,9 +98,9 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {
       // Le service supprime déjà le token local dans tous les cas.
     }
-    // On efface toutes les données de l'utilisateur
     userProvider.clear();
     appointmentProvider.clear();
+    doctorProvider.clear();
     queueProvider.clear();
     notificationProvider.clear();
     LocationService.clearCache();
@@ -154,10 +156,12 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildHero(User? user) {
     final firstName = (user?.name ?? '').trim().split(' ').first;
-    final isDoctor = user?.role == 'doctor';
-    final tagline = isDoctor
-        ? 'Gérez votre agenda et votre file de patients.'
-        : 'Comment vous sentez-vous aujourd\'hui ?';
+    final isPatient = user?.role == 'patient';
+    final tagline = switch (user?.role) {
+      'doctor' => 'Gérez votre agenda et votre file de patients.',
+      'admin' => 'Gérez les comptes et les médecins.',
+      _ => "Comment vous sentez-vous aujourd'hui ?",
+    };
 
     return HeroHeader(
       showBack: false,
@@ -175,12 +179,13 @@ class _HomePageState extends State<HomePage> {
               mainAxisSize: MainAxisSize.min,
               children: [_buildNotificationBell(), _buildAccountMenu(user)],
             ),
-      title: firstName.isEmpty ? 'Bonjour' : 'Bonjour, $firstName',
+      greeting: 'عسلامة',
+      title: firstName.isEmpty ? 'Aslema' : 'Aslema, $firstName',
       subtitle: tagline,
-      illustration: const HeartbeatLine(),
-      bottom: user == null || isDoctor
-          ? null
-          : FindDoctorButton(onTap: () => context.push(AppRoutes.doctors)),
+      illustration: const TunisianDoor(width: 76),
+      bottom: isPatient
+          ? FindDoctorButton(onTap: () => context.push(AppRoutes.doctors))
+          : null,
     );
   }
 
@@ -419,7 +424,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Ligne pointillée avec deux encoches, façon ticket.
+  /// Ligne de clous avec deux encoches, façon ticket.
   Widget _buildTicketDivider() {
     return SizedBox(
       height: 22,
@@ -429,13 +434,7 @@ class _HomePageState extends State<HomePage> {
           const Positioned.fill(
             left: 22,
             right: 22,
-            child: Center(
-              child: SizedBox(
-                height: 2,
-                width: double.infinity,
-                child: CustomPaint(painter: _DashedLinePainter()),
-              ),
-            ),
+            child: Center(child: StudDivider()),
           ),
           Positioned(left: -11, top: 0, child: _notch()),
           Positioned(right: -11, top: 0, child: _notch()),
@@ -541,7 +540,7 @@ class _HomePageState extends State<HomePage> {
               height: 46,
               decoration: BoxDecoration(
                 color: background,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: archRadius(46),
               ),
               child: Icon(_specialtyIcon(specialty), color: foreground),
             ),
@@ -601,7 +600,8 @@ class _HomePageState extends State<HomePage> {
           AppRoutes.adminDoctors,
         ),
       ),
-        _tileRow(
+      const SizedBox(height: 16),
+      _tileRow(
         _doctorTile(
           Icons.rate_review_outlined,
           'Avis',
@@ -719,26 +719,4 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-}
-
-class _DashedLinePainter extends CustomPainter {
-  const _DashedLinePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.border
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    const dash = 6.0;
-    const gap = 5.0;
-    final y = size.height / 2;
-    for (var x = 0.0; x < size.width; x += dash + gap) {
-      final end = (x + dash).clamp(0.0, size.width);
-      canvas.drawLine(Offset(x, y), Offset(end, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

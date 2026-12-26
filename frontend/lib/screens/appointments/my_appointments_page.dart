@@ -174,7 +174,10 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
                   ),
                   labelColor: AppColors.primary,
                   unselectedLabelColor: Colors.white,
-                  labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  labelStyle: const TextStyle(
+                    fontFamily: 'Alexandria',
+                    fontWeight: FontWeight.w800,
+                  ),
                   tabs: const [
                     Tab(text: 'À venir', height: 42),
                     Tab(text: 'Passés', height: 42),

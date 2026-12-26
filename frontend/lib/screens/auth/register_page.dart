@@ -68,7 +68,9 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      title: 'Créer un compte',
+      greeting: 'أهلا وسهلا',
+      title: 'Créer votre compte',
+      doorWidth: 120,
       subtitle: 'Quelques secondes suffisent pour commencer.',
       form: Form(
         key: _formKey,

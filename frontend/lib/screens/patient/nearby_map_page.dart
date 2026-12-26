@@ -7,6 +7,7 @@ import '../../models/doctor.dart';
 import '../../services/doctor_service.dart';
 import '../../services/location_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class NearbyMapPage extends StatefulWidget {
   const NearbyMapPage({super.key});
@@ -65,6 +66,8 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
       _fitAll();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Impossible de joindre le serveur');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -168,7 +171,10 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                         ),
                         const Expanded(
                           child: Text('Médecins à proximité',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                              style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink)),
                         ),
                         if (_isLoading)
                           const SizedBox(width: 18, height: 18,
@@ -191,7 +197,7 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                         const Padding(
                           padding: EdgeInsets.only(top: 6),
                           child: Text('Position approximative (localisation refusée)',
-                              style: TextStyle(fontSize: 12, color: Colors.orange)),
+                              style: TextStyle(fontSize: 12, color: AppColors.coral)),
                         ),
                     ],
                   ),
@@ -207,6 +213,8 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
             child: FloatingActionButton.small(
               heroTag: 'fit',
               onPressed: _fitAll,
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primary,
               child: const Icon(Icons.center_focus_strong),
             ),
           ),
@@ -251,6 +259,7 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Card(
+              color: Colors.white,
               elevation: _selected == i ? 8 : 3,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: InkWell(
@@ -259,9 +268,14 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: primary.withValues(alpha: 0.15),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: archRadius(52),
+                      ),
                       child: Text(d.name.replaceFirst('Dr ', '').characters.first,
                           style: TextStyle(fontSize: 20, color: primary,
                               fontWeight: FontWeight.bold)),
@@ -273,9 +287,12 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                              style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink)),
                           const SizedBox(height: 2),
-                          Text(d.specialty, style: TextStyle(color: Colors.grey.shade700)),
+                          Text(d.specialty, style: const TextStyle(color: AppColors.muted)),
                           const SizedBox(height: 6),
                           Row(children: [
                             // Sprint 4 : la note
@@ -328,7 +345,7 @@ class _MeDot extends StatelessWidget {
       );
 }
 
-/// Épingle ronde d'un médecin, avec son initiale.
+/// Repère en forme d'arc, avec l'initiale du médecin (rose s'il est choisi).
 class _DoctorPin extends StatelessWidget {
   final String letter;
   final bool selected;
@@ -341,8 +358,8 @@ class _DoctorPin extends StatelessWidget {
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? color : Colors.white,
-            shape: BoxShape.circle,
+            color: selected ? AppColors.coral : Colors.white,
+            borderRadius: archRadius(48),
             border: Border.all(color: color, width: 3),
             boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black26)],
           ),
@@ -365,11 +382,12 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Card(
+          color: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              Icon(icon),
+              Icon(icon, color: AppColors.primary),
               const SizedBox(width: 12),
               Expanded(child: Text(text)),
               ?action,
