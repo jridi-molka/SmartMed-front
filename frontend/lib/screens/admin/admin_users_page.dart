@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
 import '../../models/admin.dart';
 import '../../services/admin_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
 
 class AdminUsersPage extends StatefulWidget {
@@ -90,15 +93,44 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Désactiver ce compte ?'),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          icon: const Center(
+            child: AvatarCircle(
+              icon: Icons.person_off_outlined,
+              size: 64,
+              color: AppColors.coral,
+              background: AppColors.coralSoft,
+            ),
+          ),
+          title: const Text(
+            'Désactiver ce compte ?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
           content: Text(
-              '${user.name} ne pourra plus se connecter ni utiliser l\'application.'),
+            '${user.name} ne pourra plus se connecter ni utiliser l\'application.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted, height: 1.5),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Annuler'),
             ),
-            TextButton(
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                backgroundColor: AppColors.coral,
+              ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Désactiver'),
             ),
@@ -134,6 +166,12 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         _ => role,
       };
 
+  IconData _roleIcon(String role) => switch (role) {
+        'doctor' => Icons.medical_services_outlined,
+        'admin' => Icons.admin_panel_settings_outlined,
+        _ => Icons.person,
+      };
+
   Widget _buildBody() {
     if (_loading && _items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -148,65 +186,108 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         subtitle: 'Essayez un autre nom ou un autre filtre.',
       );
     }
-    return ListView.separated(
-      itemCount: _items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, i) {
-        final u = _items[i];
-        return ListTile(
-          title: Text(u.name),
-          subtitle: Text('${u.email} · ${_roleLabel(u.role)}'),
-          trailing: Switch(
+    return MaxWidth(
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, i) => _buildUser(_items[i]),
+      ),
+    );
+  }
+
+  Widget _buildUser(AdminUser u) {
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          // En rose quand le compte est désactivé
+          AvatarCircle(
+            icon: _roleIcon(u.role),
+            color: u.isActive ? AppColors.primary : AppColors.coral,
+            background:
+                u.isActive ? AppColors.primarySoft : AppColors.coralSoft,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  u.name,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _roleLabel(u.role),
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                Text(
+                  u.email,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch(
             value: u.isActive,
             onChanged: (v) => _toggle(u, v),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Utilisateurs')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
+          HeroHeader(
+            title: 'Utilisateurs',
+            subtitle: '$_total utilisateur(s)',
+            illustration: const HeroIcon(icon: Icons.people),
+            bottom: TextField(
               controller: _search,
               onChanged: _onSearchChanged,
               decoration: const InputDecoration(
                 hintText: 'Rechercher par nom ou email',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search, color: AppColors.primary),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                for (final e in _roles.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(e.value),
-                      selected: _role == e.key,
-                      onSelected: (_) {
-                        setState(() => _role = e.key);
-                        _load();
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          MaxWidth(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('$_total utilisateur(s)'),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+                child: Row(
+                  children: [
+                    for (final e in _roles.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(e.value),
+                          selected: _role == e.key,
+                          onSelected: (_) {
+                            setState(() => _role = e.key);
+                            _load();
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
           Expanded(child: _buildBody()),

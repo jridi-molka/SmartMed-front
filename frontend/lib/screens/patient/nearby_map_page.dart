@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -55,6 +57,8 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
 
   Future<void> _load() async {
     if (_me == null) return;
+    // Nouvelle recherche : on revient au premier médecin de la liste.
+    if (_pageController.hasClients) _pageController.jumpToPage(0);
     setState(() { _isLoading = true; _error = null; _selected = null; });
     try {
       final list = await _doctorService.getNearby(
@@ -96,6 +100,46 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
       _pageController.animateToPage(index,
           duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
     }
+  }
+
+  /// Les deux flèches et le compteur « 1 / 16 », au-dessus des cartes.
+  Widget _buildArrows() {
+    final current = _selected ?? 0;
+    final last = _doctors.length - 1;
+
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(22),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Médecin précédent',
+            color: AppColors.primary,
+            icon: const Icon(Icons.chevron_left),
+            onPressed: current > 0
+                ? () => _select(current - 1, fromMarker: true)
+                : null,
+          ),
+          Text(
+            '${current + 1} / ${_doctors.length}',
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Médecin suivant',
+            color: AppColors.primary,
+            icon: const Icon(Icons.chevron_right),
+            onPressed: current < last
+                ? () => _select(current + 1, fromMarker: true)
+                : null,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -224,6 +268,13 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
             left: 0, right: 0, bottom: 20,
             child: _buildBottom(primary),
           ),
+
+          // 5. Les flèches pour passer d'un médecin à l'autre
+          if (_error == null && _doctors.length > 1)
+            Positioned(
+              left: 0, right: 0, bottom: 160,
+              child: Center(child: _buildArrows()),
+            ),
         ],
       ),
     );
@@ -250,7 +301,16 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
     }
     return SizedBox(
       height: 130,
-      child: PageView.builder(
+      // Permet aussi de glisser les cartes avec la souris, sur le web
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.mouse,
+            PointerDeviceKind.trackpad,
+          },
+        ),
+        child: PageView.builder(
         controller: _pageController,
         itemCount: _doctors.length,
         onPageChanged: _select,
@@ -318,13 +378,21 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Voir',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ]),
                 ),
               ),
             ),
           );
         },
+        ),
       ),
     );
   }

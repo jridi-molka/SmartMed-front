@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
 import '../../models/admin.dart';
 import '../../services/admin_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/star_rating.dart';
 import '../../widgets/state_message.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class AdminReviewsPage extends StatefulWidget {
   const AdminReviewsPage({super.key});
@@ -111,58 +116,67 @@ class _AdminReviewsPageState extends State<AdminReviewsPage> {
   }
 
   Widget _buildItem(AdminReview r) {
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    const small = TextStyle(fontSize: 12, color: AppColors.muted);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              for (var i = 1; i <= 5; i++)
-                Icon(
-                  i <= r.rating ? Icons.star : Icons.star_border,
-                  size: 18,
-                  color: Colors.amber,
-                ),
-              const SizedBox(width: 8),
+              const AvatarCircle(icon: Icons.person, size: 48),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  r.patientName,
-                  style: textTheme.titleSmall,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.patientName,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('Médecin n°${r.doctorId}', style: small),
+                  ],
                 ),
               ),
-              Text(_date(r.createdAt), style: textTheme.bodySmall),
+              const SizedBox(width: 8),
+              Text(_date(r.createdAt), style: small),
             ],
           ),
-          const SizedBox(height: 4),
-          Text('Médecin n°${r.doctorId}', style: textTheme.bodySmall),
+          const SizedBox(height: 12),
+          StarRating(value: r.rating, size: 20),
           const SizedBox(height: 8),
           Text(r.comment ?? 'Aucun commentaire'),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 6,
-            runSpacing: 4,
+            runSpacing: 6,
             children: [
-              Chip(
-                label: Text('IA : ${_sentimentLabel(r.sentiment)}'),
-                visualDensity: VisualDensity.compact,
-              ),
+              _tag('IA : ${_sentimentLabel(r.sentiment)}'),
               if (r.contradiction)
-                const Chip(
-                  avatar: Icon(Icons.warning_amber_rounded, size: 18),
-                  label: Text('À vérifier : l\'IA contredit la note'),
-                  visualDensity: VisualDensity.compact,
+                _tag(
+                  'À vérifier : l\'IA contredit la note',
+                  icon: Icons.warning_amber_rounded,
+                  color: AppColors.amber,
+                  background: AppColors.amberSoft,
                 ),
-              for (final t in r.themes)
-                Chip(label: Text(t), visualDensity: VisualDensity.compact),
+              for (final t in r.themes) _tag(t),
             ],
           ),
           if (r.hidden && r.hiddenReason != null) ...[
-            const SizedBox(height: 8),
-            Text('Masqué : ${r.hiddenReason}', style: textTheme.bodySmall),
+            const SizedBox(height: 10),
+            Text(
+              'Masqué : ${r.hiddenReason}',
+              style: const TextStyle(fontSize: 12, color: AppColors.coral),
+            ),
           ],
+          const SizedBox(height: 12),
+          const StudDivider(),
           Align(
             alignment: Alignment.centerRight,
             child: r.hidden
@@ -171,9 +185,47 @@ class _AdminReviewsPageState extends State<AdminReviewsPage> {
                     child: const Text('Réafficher'),
                   )
                 : TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.coral,
+                    ),
                     onPressed: () => _hide(r),
                     child: const Text('Masquer'),
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Petite étiquette arrondie ; un texte long passe à la ligne.
+  Widget _tag(
+    String text, {
+    IconData? icon,
+    Color color = AppColors.primary,
+    Color background = AppColors.primarySoft,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
           ),
         ],
       ),
@@ -194,43 +246,45 @@ class _AdminReviewsPageState extends State<AdminReviewsPage> {
         subtitle: 'Aucun avis ne correspond à ce filtre.',
       );
     }
-    return ListView.separated(
-      itemCount: _items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, i) => _buildItem(_items[i]),
+    return MaxWidth(
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 16),
+        itemBuilder: (context, i) => _buildItem(_items[i]),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Avis')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(
-              children: [
-                for (final e in _filters.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(e.value),
-                      selected: _hidden == e.key,
-                      onSelected: (_) {
-                        setState(() => _hidden = e.key);
-                        _load();
-                      },
-                    ),
-                  ),
-              ],
-            ),
+          HeroHeader(
+            title: 'Avis',
+            subtitle: '$_total avis',
+            illustration: const HeroIcon(icon: Icons.rate_review),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('$_total avis'),
+          MaxWidth(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+              child: Row(
+                children: [
+                  for (final e in _filters.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(e.value),
+                        selected: _hidden == e.key,
+                        onSelected: (_) {
+                          setState(() => _hidden = e.key);
+                          _load();
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(child: _buildBody()),
@@ -262,12 +316,36 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Masquer cet avis ?'),
+      scrollable: true, // évite un débordement quand le clavier est ouvert
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      icon: const Center(
+        child: AvatarCircle(
+          icon: Icons.visibility_off_outlined,
+          size: 64,
+          color: AppColors.coral,
+          background: AppColors.coralSoft,
+        ),
+      ),
+      title: const Text(
+        'Masquer cet avis ?',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          color: AppColors.ink,
+        ),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Le patient sera prévenu. Le motif est obligatoire.'),
+          const Text(
+            'Le patient sera prévenu. Le motif est obligatoire.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted, height: 1.5),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _controller,
@@ -279,12 +357,18 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           ),
         ],
       ),
+      actionsAlignment: MainAxisAlignment.center,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-        TextButton(
+        FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            backgroundColor: AppColors.coral,
+          ),
           onPressed:
               _valid ? () => Navigator.pop(context, _controller.text.trim()) : null,
           child: const Text('Masquer'),

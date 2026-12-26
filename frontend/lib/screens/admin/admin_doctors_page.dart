@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
 import '../../models/admin.dart';
 import '../../services/admin_service.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
 import '../../widgets/state_message.dart';
+import '../../widgets/tunisian_motifs.dart';
 
 class AdminDoctorsPage extends StatefulWidget {
   const AdminDoctorsPage({super.key});
@@ -63,15 +67,44 @@ class _AdminDoctorsPageState extends State<AdminDoctorsPage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Retirer la validation ?'),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          icon: const Center(
+            child: AvatarCircle(
+              icon: Icons.remove_moderator_outlined,
+              size: 64,
+              color: AppColors.coral,
+              background: AppColors.coralSoft,
+            ),
+          ),
+          title: const Text(
+            'Retirer la validation ?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
           content: Text(
-              '${doctor.name} n\'apparaîtra plus dans la recherche des patients.'),
+            '${doctor.name} n\'apparaîtra plus dans la recherche des patients.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted, height: 1.5),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Annuler'),
             ),
-            TextButton(
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                backgroundColor: AppColors.coral,
+              ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Retirer'),
             ),
@@ -114,53 +147,113 @@ class _AdminDoctorsPageState extends State<AdminDoctorsPage> {
         title: _verified ? 'Aucun médecin validé' : 'Aucun médecin en attente',
       );
     }
-    return ListView.separated(
-      itemCount: _items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, i) {
-        final d = _items[i];
-        final city = d.city == null ? '' : ' · ${d.city}';
-        return ListTile(
-          title: Text(d.name),
-          subtitle: Text('${d.specialty}$city\n${d.email}'),
-          isThreeLine: true,
-          trailing: TextButton(
-            onPressed: () => _change(d),
-            child: Text(d.isVerified ? 'Retirer' : 'Valider'),
+    return MaxWidth(
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 16),
+        itemBuilder: (context, i) => _buildDoctor(_items[i]),
+      ),
+    );
+  }
+
+  Widget _buildDoctor(AdminDoctor d) {
+    final city = d.city == null ? '' : ' · ${d.city}';
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const AvatarCircle(icon: Icons.person, size: 56),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${d.specialty}$city',
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                    Text(
+                      d.email,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        );
-      },
+          const SizedBox(height: 12),
+          const StudDivider(),
+          const SizedBox(height: 12),
+          if (d.isVerified)
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                foregroundColor: AppColors.coral,
+                side: const BorderSide(color: AppColors.coral),
+              ),
+              onPressed: () => _change(d),
+              child: const Text('Retirer'),
+            )
+          else
+            FilledButton(
+              onPressed: () => _change(d),
+              child: const Text('Valider'),
+            ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Médecins')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                ChoiceChip(
-                  label: const Text('En attente'),
-                  selected: !_verified,
-                  onSelected: (_) {
-                    setState(() => _verified = false);
-                    _load();
-                  },
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Validés'),
-                  selected: _verified,
-                  onSelected: (_) {
-                    setState(() => _verified = true);
-                    _load();
-                  },
-                ),
-              ],
+          const HeroHeader(
+            title: 'Médecins',
+            subtitle: 'Un médecin validé devient visible pour les patients',
+            illustration: HeroIcon(icon: Icons.verified),
+          ),
+          MaxWidth(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('En attente'),
+                    selected: !_verified,
+                    onSelected: (_) {
+                      setState(() => _verified = false);
+                      _load();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('Validés'),
+                    selected: _verified,
+                    onSelected: (_) {
+                      setState(() => _verified = true);
+                      _load();
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
           Expanded(child: _buildBody()),
