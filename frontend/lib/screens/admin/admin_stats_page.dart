@@ -5,16 +5,22 @@ import 'package:fl_chart/fl_chart.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/network/api_exception.dart';
-import '../../services/admin_stats_service.dart';
+import '../../models/admin.dart';
+import '../../services/admin_service.dart';
+import '../../core/utils/time_utils.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/hero_header.dart';
+import '../../widgets/state_message.dart';
 
 class AdminStatsPage extends StatefulWidget {
-  const AdminStatsPage({super.key, this.load = fetchStats});
-  final Future<AdminStats> Function(List<DateTime>) load;
+  const AdminStatsPage({super.key, this.load});
+  final Future<AdminStats> Function(List<DateTime>)? load;
   @override
   State<AdminStatsPage> createState() => _AdminStatsPageState();
 }
 
 class _AdminStatsPageState extends State<AdminStatsPage> {
+  final _service = AdminService();
   late List<DateTime> days;
   late Future<AdminStats> request;
   @override
@@ -25,7 +31,7 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
 
   void reload(int count) {
     days = statsPeriod(DateTime.now(), count);
-    request = widget.load(days);
+    request = (widget.load ?? _service.getStats)(days);
   }
 
   void retry() => setState(() => reload(days.length));
@@ -34,84 +40,81 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Statistiques'),
-      actions: [
-        IconButton(
-          onPressed: retry,
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Actualiser',
+    body: Column(
+      children: [
+        HeroHeader(
+          title: 'Statistiques',
+          illustration: const HeroIcon(icon: Icons.insights),
+          trailing: IconButton(
+            onPressed: retry,
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Actualiser',
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 940),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          '${date(days.first)} – ${date(days.last)}/${days.last.year}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(value: 7, label: Text('7 jours')),
+                            ButtonSegment(value: 30, label: Text('30 jours')),
+                          ],
+                          selected: {days.length},
+                          onSelectionChanged: (s) =>
+                              setState(() => reload(s.first)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    FutureBuilder<AdminStats>(
+                      future: request,
+                      builder: (context, s) {
+                        if (s.connectionState != ConnectionState.done) {
+                          return const Center(child: LinearProgressIndicator());
+                        }
+                        if (s.hasError) {
+                          final err = s.error;
+                          if (err is ApiException && err.statusCode == 403) {
+                            return const StateMessage(
+                              icon: Icons.lock_outline,
+                              title: 'Accès réservé aux administrateurs.',
+                            );
+                          }
+                          return StateMessage.error(
+                            'Impossible de charger les statistiques.',
+                            onRetry: retry,
+                          );
+                        }
+                        return dashboard(s.requireData);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     ),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 940),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Text(
-                    '${date(days.first)} – ${date(days.last)}/${days.last.year}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 7, label: Text('7 jours')),
-                      ButtonSegment(value: 30, label: Text('30 jours')),
-                    ],
-                    selected: {days.length},
-                    onSelectionChanged: (s) => setState(() => reload(s.first)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              FutureBuilder<AdminStats>(
-                future: request,
-                builder: (context, s) {
-                  if (s.connectionState != ConnectionState.done) {
-                    return const Center(child: LinearProgressIndicator());
-                  }
-                  if (s.hasError) {
-                    final err = s.error;
-                    return Column(
-                      children: [
-                        Text(
-                          err is ApiException && err.statusCode == 403
-                              ? 'Accès réservé aux administrateurs.'
-                              : 'Impossible de charger les statistiques.',
-                        ),
-                        TextButton(
-                          onPressed: retry,
-                          child: const Text('Réessayer'),
-                        ),
-                      ],
-                    );
-                  }
-                  return dashboard(s.requireData);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
   );
-  Widget panel(String title, Widget body) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.border),
-    ),
+  Widget panel(String title, Widget body) => AppCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -166,7 +169,7 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
       'Note moyenne': s.rating == null ? '—' : '${value(s.rating)} / 5',
       'Comptes au total': '${s.users.values.fold<int>(0, (a, b) => a + b)}',
     };
-    final counts = [for (final d in days) s.daily[dayKey(d)] ?? 0];
+    final counts = [for (final d in days) s.daily[apiDate(d)] ?? 0];
     const labels = {
       'booked': 'Réservés',
       'completed': 'Terminés',

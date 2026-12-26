@@ -9,3 +9,8 @@ TimeOfDay parseTime(String t) {
 }
 
 String apiDate(DateTime day) => DateFormat('yyyy-MM-dd').format(day);
+
+List<DateTime> statsPeriod(DateTime end, int days) => List.generate(
+  days,
+  (i) => DateTime(end.year, end.month, end.day - days + 1 + i),
+);

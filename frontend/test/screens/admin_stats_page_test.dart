@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/screens/admin/admin_stats_page.dart';
-import 'package:frontend/services/admin_stats_service.dart';
+import 'package:frontend/models/admin.dart';
+import 'package:frontend/core/utils/time_utils.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 AdminStats data(bool empty) => AdminStats.fromJson({
@@ -15,7 +16,7 @@ AdminStats data(bool empty) => AdminStats.fromJson({
     'mae_formula': empty ? null : 7,
   },
   'appointments_per_day': [
-    if (!empty) {'date': dayKey(DateTime.now()), 'count': 3},
+    if (!empty) {'date': apiDate(DateTime.now()), 'count': 3},
   ],
   'top_specialties': [
     if (!empty) {'specialty': 'Cardiologie', 'count': 3},
@@ -25,8 +26,8 @@ AdminStats data(bool empty) => AdminStats.fromJson({
 void main() {
   test('Période inclusive et changement d’année', () {
     final days = statsPeriod(DateTime(2027, 1, 2), 30);
-    expect(dayKey(days.first), '2026-12-04');
-    expect(dayKey(days.last), '2027-01-02');
+    expect(apiDate(days.first), '2026-12-04');
+    expect(apiDate(days.last), '2027-01-02');
   });
   testWidgets('Téléphone, graphiques et période vide', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 740));
