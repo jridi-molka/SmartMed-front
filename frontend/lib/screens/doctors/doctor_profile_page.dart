@@ -192,7 +192,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                       controller: _duration,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
-                        labelText: "Durée d'une consultation (minutes) *",
+                        labelText: 'Consultation (minutes) *',
                         prefixIcon: Icon(Icons.timer_outlined),
                       ),
                       validator: Validators.durationMin,
