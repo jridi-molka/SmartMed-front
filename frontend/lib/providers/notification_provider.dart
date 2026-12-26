@@ -7,8 +7,10 @@ import '../models/app_notification.dart';
 import '../services/notification_service.dart';
 
 class NotificationProvider extends ChangeNotifier {
-  final NotificationService _service = NotificationService();
+  final NotificationService _service;
 
+  NotificationProvider({NotificationService? service})
+      : _service = service ?? NotificationService();
   static const _pollInterval = Duration(seconds: 30);
 
   List<AppNotification> _items = [];
