@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import 'tunisian_motifs.dart';
 
-/// État vide ou d'erreur : grand cercle bleu clair, titre, phrase et
+/// État vide ou d'erreur : grand arc bleu clair, titre, phrase et
 /// bouton « Réessayer » si [onRetry] est fourni.
 class StateMessage extends StatelessWidget {
   final IconData icon;
@@ -44,9 +45,9 @@ class StateMessage extends StatelessWidget {
               Container(
                 width: 112,
                 height: 112,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.primarySoft,
-                  shape: BoxShape.circle,
+                  borderRadius: archRadius(112),
                 ),
                 child: Icon(icon, size: 52, color: AppColors.primary),
               ),
