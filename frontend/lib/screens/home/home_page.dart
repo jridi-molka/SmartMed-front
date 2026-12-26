@@ -577,6 +577,17 @@ class _HomePageState extends State<HomePage> {
           AppRoutes.adminDoctors,
         ),
       ),
+        _tileRow(
+        _doctorTile(
+          Icons.rate_review_outlined,
+          'Avis',
+          'Modération',
+          AppColors.primarySoft,
+          AppColors.primary,
+          AppRoutes.adminReviews,
+        ),
+        const SizedBox(),
+      ),
     ];
   }
 

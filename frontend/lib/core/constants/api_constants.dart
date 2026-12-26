@@ -34,8 +34,11 @@ class ApiConstants {
   // ---- Sprint 4 : administration ----
   static const String adminUsers = '/admin/users';
   static const String adminDoctors = '/admin/doctors';
+  static const adminReviews = '/admin/reviews';
   static String adminUser(int id) => '/admin/users/$id';
   static String adminDoctor(int id) => '/admin/doctors/$id';
+  static String adminReview(int id) => '/admin/reviews/$id'; 
+
   static const doctorsNearby = '/doctors/nearby';
   static String appointmentReview(int id) => '/appointments/$id/review';
   static String doctorReviews(int id) => '/doctors/$id/reviews';
