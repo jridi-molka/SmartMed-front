@@ -29,19 +29,27 @@ class ApiConstants {
   static const queueCallNext = '/queue/call-next';
   static String queueStart(int id) => '/queue/$id/start';
   static String queueFinish(int id) => '/queue/$id/finish';
+  static const notifications = '/notifications/me';
+  static const notificationsUnreadCount = '/notifications/me/unread-count';
+  static const notificationsReadAll = '/notifications/read-all';
+  static String notificationRead(int id) => '/notifications/$id/read';
 
 
   // ---- Sprint 4 : administration ----
   static const String adminUsers = '/admin/users';
   static const String adminDoctors = '/admin/doctors';
+  static const adminReviews = '/admin/reviews';
   static String adminUser(int id) => '/admin/users/$id';
   static String adminDoctor(int id) => '/admin/doctors/$id';
+  static String adminReview(int id) => '/admin/reviews/$id'; 
+
   static const doctorsNearby = '/doctors/nearby';
   static String appointmentReview(int id) => '/appointments/$id/review';
   static String doctorReviews(int id) => '/doctors/$id/reviews';
   static const myReviews = '/reviews/me';
   static const recommendations = '/recommendations';
   static const doctorMyLocation = '/doctors/me/location';
+
 }
   
 

@@ -8,10 +8,12 @@ import '../../models/appointment.dart';
 import '../../models/user.dart';
 import '../../providers/appointment_provider.dart';
 import '../../providers/doctor_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../providers/queue_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../services/location_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/find_doctor_button.dart';
 import '../../widgets/hero_header.dart';
@@ -74,6 +76,9 @@ class _HomePageState extends State<HomePage> {
 
     await userProvider.loadUser();
     if (!mounted) return;
+    if (userProvider.user != null) {
+      context.read<NotificationProvider>().startPolling();
+    }
 
     if (userProvider.user?.role == 'patient') {
       appointmentProvider.load();
@@ -86,6 +91,8 @@ class _HomePageState extends State<HomePage> {
     final appointmentProvider = context.read<AppointmentProvider>();
     final doctorProvider = context.read<DoctorProvider>();
     final queueProvider = context.read<QueueProvider>();
+    final notificationProvider = context.read<NotificationProvider>();
+
     try {
       await _authService.logout();
     } catch (_) {
@@ -95,6 +102,8 @@ class _HomePageState extends State<HomePage> {
     appointmentProvider.clear();
     doctorProvider.clear();
     queueProvider.clear();
+    notificationProvider.clear();
+    LocationService.clearCache();
     if (!mounted) return;
     context.go(AppRoutes.login);
   }
@@ -164,7 +173,12 @@ class _HomePageState extends State<HomePage> {
           color: Colors.white,
         ),
       ),
-      trailing: user == null ? null : _buildAccountMenu(user),
+      trailing: user == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [_buildNotificationBell(), _buildAccountMenu(user)],
+            ),
       greeting: 'عسلامة',
       title: firstName.isEmpty ? 'Aslema' : 'Aslema, $firstName',
       subtitle: tagline,
@@ -172,6 +186,20 @@ class _HomePageState extends State<HomePage> {
       bottom: isPatient
           ? FindDoctorButton(onTap: () => context.push(AppRoutes.doctors))
           : null,
+    );
+  }
+
+  Widget _buildNotificationBell() {
+    return Consumer<NotificationProvider>(
+      builder: (context, p, _) => IconButton(
+        tooltip: 'Notifications',
+        onPressed: () => context.push(AppRoutes.notifications),
+        icon: Badge(
+          isLabelVisible: p.unreadCount > 0,
+          label: Text(p.unreadCount > 99 ? '99+' : '${p.unreadCount}'),
+          child: const Icon(Icons.notifications_outlined, color: Colors.white),
+        ),
+      ),
     );
   }
 
@@ -234,16 +262,14 @@ class _HomePageState extends State<HomePage> {
     final appointments = context.watch<AppointmentProvider>();
     final specialties = context.watch<DoctorProvider>().specialties;
     final now = DateTime.now();
-    final hasAppointmentToday = [
-      ...appointments.upcoming,
-      ...appointments.past,
-    ].any(
-      (a) =>
-          a.status == 'booked' &&
-          a.date.year == now.year &&
-          a.date.month == now.month &&
-          a.date.day == now.day,
-    );
+    final hasAppointmentToday = [...appointments.upcoming, ...appointments.past]
+        .any(
+          (a) =>
+              a.status == 'booked' &&
+              a.date.year == now.year &&
+              a.date.month == now.month &&
+              a.date.day == now.day,
+        );
     final next = appointments.upcoming.isEmpty
         ? null
         : appointments.upcoming.first;
@@ -573,6 +599,18 @@ class _HomePageState extends State<HomePage> {
           AppColors.accent,
           AppRoutes.adminDoctors,
         ),
+      ),
+      const SizedBox(height: 16),
+      _tileRow(
+        _doctorTile(
+          Icons.rate_review_outlined,
+          'Avis',
+          'Modération',
+          AppColors.primarySoft,
+          AppColors.primary,
+          AppRoutes.adminReviews,
+        ),
+        const SizedBox(),
       ),
     ];
   }
