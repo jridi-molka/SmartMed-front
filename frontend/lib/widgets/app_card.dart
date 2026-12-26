@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import 'tunisian_motifs.dart';
 
 /// Carte blanche très arrondie avec une ombre bleutée légère.
 class AppCard extends StatelessWidget {
@@ -103,7 +104,7 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// Avatar rond bleu clair avec une icône bleue.
+/// Avatar en forme d'arc, bleu clair, avec une icône bleue.
 class AvatarCircle extends StatelessWidget {
   final IconData icon;
   final double size;
@@ -123,7 +124,10 @@ class AvatarCircle extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: archRadius(size),
+      ),
       child: Icon(icon, color: color, size: size * 0.5),
     );
   }
