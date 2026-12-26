@@ -51,6 +51,7 @@ class AppTheme {
         hintStyle: const TextStyle(color: AppColors.muted),
         prefixIconColor: AppColors.primary,
         suffixIconColor: AppColors.muted,
+        errorMaxLines: 2, // sinon les longs messages sont coupés à 360 px
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
