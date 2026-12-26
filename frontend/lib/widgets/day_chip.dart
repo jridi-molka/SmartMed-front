@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import 'app_card.dart';
+import 'tunisian_motifs.dart';
 
 class DayChip extends StatelessWidget {
   final String weekday;
@@ -23,7 +24,7 @@ class DayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : AppColors.ink;
     final soft = selected ? AppColors.heroSubtitle : AppColors.muted;
-    final radius = BorderRadius.circular(20);
+    final radius = archRadius(64);
 
     return DecoratedBox(
       decoration: BoxDecoration(
