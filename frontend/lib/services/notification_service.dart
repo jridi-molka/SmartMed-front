@@ -7,6 +7,22 @@ import '../models/app_notification.dart';
 class NotificationService {
   final ApiClient _client = ApiClient();
 
+  Future<void> registerDevice(String token, String platform) async {
+    final response = await _client.post(ApiConstants.devices,
+        auth: true, body: {'token': token, 'platform': platform});
+    if (response.statusCode != 201) {
+      throw ApiException(errorMessage(response), statusCode: response.statusCode);
+    }
+  }
+
+  Future<void> unregisterDevice(String token) async {
+    final path = '${ApiConstants.devices}/${Uri.encodeComponent(token)}';
+    final response = await _client.delete(path, auth: true);
+    if (response.statusCode != 204) {
+      throw ApiException(errorMessage(response), statusCode: response.statusCode);
+    }
+  }
+
   Future<AppNotificationPage> getNotifications({
     bool unreadOnly = false,
     int skip = 0,

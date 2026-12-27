@@ -39,6 +39,13 @@ class ApiClient {
       body: body != null ? jsonEncode(body) : null,
     );
   }
+  Future<http.Response> delete(String path, {bool auth = false}) async {
+    return http.delete(
+      Uri.parse('${ApiConstants.baseUrl}$path'),
+      headers: await _headers(auth),
+    );
+  }
+
   Future<Map<String, String>> _headers(bool auth) async {
     final headers = {'Content-Type': 'application/json'};
     if (auth) {
