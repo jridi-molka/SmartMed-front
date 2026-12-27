@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../services/push_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -77,7 +80,17 @@ class _HomePageState extends State<HomePage> {
     await userProvider.loadUser();
     if (!mounted) return;
     if (userProvider.user != null) {
-      context.read<NotificationProvider>().startPolling();
+      final notifications = context.read<NotificationProvider>();
+      notifications.startPolling();
+      final messenger = ScaffoldMessenger.of(context);
+      unawaited(PushService.instance.start(userProvider.user!.id, () {
+        unawaited(notifications.refreshCount());
+        if (messenger.mounted) {
+          messenger.showSnackBar(const SnackBar(
+            content: Text('Nouvelle notification SmartMed'),
+          ));
+        }
+      }));
     }
 
     if (userProvider.user?.role == 'patient') {
@@ -94,6 +107,7 @@ class _HomePageState extends State<HomePage> {
     final notificationProvider = context.read<NotificationProvider>();
 
     try {
+      await PushService.instance.stop();
       await _authService.logout();
     } catch (_) {
       // Le service supprime déjà le token local dans tous les cas.
