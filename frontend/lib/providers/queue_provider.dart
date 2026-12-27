@@ -11,6 +11,7 @@ class QueueProvider extends ChangeNotifier {
 
   QueueStatus? _status;
   String? _error;
+  int _session = 0;
   bool _isLoading = false;
   bool _isRefreshing = false;
   bool _hasLoaded = false;
@@ -21,6 +22,7 @@ class QueueProvider extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (_isRefreshing) return;
+    final session = _session;
     _isRefreshing = true;
     // Le spinner plein écran n'apparaît qu'au tout premier chargement :
     // les rafraîchissements automatiques ne doivent pas faire clignoter l'écran.
@@ -28,28 +30,38 @@ class QueueProvider extends ChangeNotifier {
     _error = null;
 
     try {
-      _status = await _service.getMyQueue();
+      final value = await _service.getMyQueue();
+      if (session != _session) return;
+      _status = value;
       _hasLoaded = true;
     } on ApiException catch (e) {
+      if (session != _session) return;
       _error = e.message;
     } catch (_) {
+      if (session != _session) return;
       _error = 'Impossible de joindre le serveur';
     } finally {
-      _isLoading = false;
-      _isRefreshing = false;
-      notifyListeners();
+      if (session == _session) {
+        _isLoading = false;
+        _isRefreshing = false;
+        notifyListeners();
+      }
     }
   }
 
   /// Lance l'exception : c'est l'écran qui affiche le message.
   Future<void> checkIn(int appointmentId) async {
-    _status = await _service.checkIn(appointmentId);
+    final session = _session;
+    final status = await _service.checkIn(appointmentId);
+    if (session != _session) return;
+    _status = status;
     _hasLoaded = true;
     _error = null;
     notifyListeners();
   }
 
   void clear() {
+    _session++;
     _status = null;
     _error = null;
     _isLoading = false;
