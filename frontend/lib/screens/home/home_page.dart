@@ -610,7 +610,14 @@ class _HomePageState extends State<HomePage> {
           AppColors.primary,
           AppRoutes.adminReviews,
         ),
-        const SizedBox(),
+        _doctorTile(
+          Icons.insights_outlined,
+          'Statistiques',
+          'Activité et attente',
+          AppColors.accentSoft,
+          AppColors.accent,
+          AppRoutes.adminStats,
+        ),
       ),
     ];
   }

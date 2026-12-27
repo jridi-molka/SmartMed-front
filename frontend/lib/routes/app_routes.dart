@@ -16,6 +16,7 @@ class AppRoutes {
   static String doctorBookPath(int id) => '/doctors/$id/book';
   static const String doctorQueue = '/doctor-queue';
   static const notifications = '/notifications';
+  static const String adminStats = '/admin/stats';
   static const String adminUsers = '/admin/users';
   static const String adminDoctors = '/admin/doctors';
   static const adminReviews = '/admin/reviews';

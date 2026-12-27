@@ -2,6 +2,7 @@ import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../core/utils/response_utils.dart';
+import '../core/utils/time_utils.dart';
 import '../models/admin.dart';
 
 class AdminService {
@@ -104,5 +105,19 @@ class AdminService {
       return AdminReview.fromJson(decodeJson(response) as Map<String, dynamic>);
     }
     throw ApiException(errorMessage(response), statusCode: response.statusCode);
+  }
+
+  Future<AdminStats> getStats(List<DateTime> period) async {
+    final path = Uri(
+      path: ApiConstants.adminStats,
+      queryParameters: {'from': apiDate(period.first), 'to': apiDate(period.last)},
+    ).toString();
+    final response = await _client
+        .get(path, auth: true)
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw ApiException(errorMessage(response), statusCode: response.statusCode);
+    }
+    return AdminStats.fromJson(decodeJson(response) as Map<String, dynamic>);
   }
 }
