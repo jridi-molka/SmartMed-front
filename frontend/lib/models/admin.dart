@@ -4,6 +4,7 @@ class AdminUser {
   final String email;
   final String role;
   final bool isActive;
+  final int upcomingAppointments;
 
   const AdminUser({
     required this.id,
@@ -11,6 +12,7 @@ class AdminUser {
     required this.email,
     required this.role,
     required this.isActive,
+    this.upcomingAppointments = 0,
   });
 
   factory AdminUser.fromJson(Map<String, dynamic> json) => AdminUser(
@@ -19,6 +21,7 @@ class AdminUser {
         email: json['email'] as String,
         role: json['role'] as String,
         isActive: json['is_active'] as bool,
+        upcomingAppointments: json['upcoming_appointments'] as int? ?? 0,
       );
 }
 
@@ -136,4 +139,28 @@ class AdminReviewPage {
             .toList(),
         total: json['total'] as int,
       );
+}
+
+class AdminStats {
+  final Map<String, int> users, statuses, daily;
+  final List<({String name, int count})> specialties;
+  final num rate;
+  final num? rating, model, formula;
+  final int pairs;
+  AdminStats.fromJson(Map<String, dynamic> json)
+    : users = Map<String, int>.from(json['users_by_role']),
+      statuses = Map<String, int>.from(json['appointments_by_status']),
+      daily = {
+        for (final row in json['appointments_per_day'])
+          row['date'] as String: row['count'] as int,
+      },
+      specialties = [
+        for (final row in json['top_specialties'])
+          (name: row['specialty'] as String, count: row['count'] as int),
+      ],
+      rate = json['no_show_rate'],
+      rating = json['avg_rating'],
+      pairs = json['wait_prediction']['pairs'],
+      model = json['wait_prediction']['mae_model'],
+      formula = json['wait_prediction']['mae_formula'];
 }

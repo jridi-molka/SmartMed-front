@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/user_provider.dart';
+import '../../providers/appointment_provider.dart';
+import '../../providers/queue_provider.dart';
+import '../../providers/notification_provider.dart';
+import '../../providers/doctor_provider.dart';
 import '../../core/network/api_exception.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
@@ -38,6 +45,11 @@ class _LoginPageState extends State<LoginPage> {
         _passwordController.text,
       );
       if (!mounted) return;
+      context.read<UserProvider>().clear();
+      context.read<AppointmentProvider>().clear();
+      context.read<QueueProvider>().clear();
+      context.read<NotificationProvider>().clear();
+      context.read<DoctorProvider>().clear();
       context.go(AppRoutes.home);
     } on ApiException catch (e) {
       if (!mounted) return;

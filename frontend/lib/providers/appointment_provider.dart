@@ -13,6 +13,7 @@ class AppointmentProvider extends ChangeNotifier {
   List<Appointment> _upcoming = [];
   List<Appointment> _past = [];
   String? _error;
+  int _session = 0;
   bool _isLoading = false;
 
   List<Appointment> get upcoming => _upcoming;
@@ -21,6 +22,7 @@ class AppointmentProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   Future<void> load() async {
+    final session = _session;
     _isLoading = true;
     _error = null;
 
@@ -29,25 +31,33 @@ class AppointmentProvider extends ChangeNotifier {
         _service.getMyAppointments('upcoming'),
         _service.getMyAppointments('past'),
       ]);
+      if (session != _session) return;
       _upcoming = results[0];
       _past = results[1];
     } on ApiException catch (e) {
+      if (session != _session) return;
       _error = e.message;
     } catch (_) {
+      if (session != _session) return;
       _error = 'Impossible de joindre le serveur';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (session == _session) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   /// Lance l'exception au lieu de la garder : c'est l'écran qui affiche le message.
   Future<void> cancel(int appointmentId) async {
+    final session = _session;
     await _service.cancel(appointmentId);
+    if (session != _session) return;
     await load();
   }
 
   void clear() {
+    _session++;
     _upcoming = [];
     _past = [];
     _error = null;

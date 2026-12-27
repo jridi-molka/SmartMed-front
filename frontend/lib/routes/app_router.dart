@@ -22,6 +22,7 @@ import '../screens/notifications/notifications_page.dart';
 
 import '../screens/admin/admin_doctors_page.dart';
 import '../screens/admin/admin_users_page.dart';
+import '../screens/admin/admin_stats_page.dart';
 import '../screens/admin/admin_reviews_page.dart';
 
 import '../screens/patient/nearby_map_page.dart';
@@ -100,6 +101,10 @@ final GoRouter appRouter = GoRouter(
         path: AppRoutes.adminDoctors,
         builder: (context, state) => const AdminDoctorsPage(),
       ),
+    GoRoute(
+      path: AppRoutes.adminStats,
+      builder: (_, _) => const AdminStatsPage(),
+    ),
     GoRoute(
       path: AppRoutes.adminReviews,
       builder: (_, _) => const AdminReviewsPage(),
